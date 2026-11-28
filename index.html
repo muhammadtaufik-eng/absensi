@@ -43,6 +43,9 @@
   .sub{font-size:12.5px;opacity:.8}
   .clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px}
   .net{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.9}
+  .userbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15);font-size:13px}
+  .userbar span{opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn-out{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:9px;padding:5px 12px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
   .dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
   .dot.off{background:#f87171}
 
@@ -155,6 +158,10 @@
         <div class="clock" id="hJam">--:--:--</div>
         <div class="net"><span class="dot" id="netDot"></span><span id="netTxt">Online</span></div>
       </div>
+    </div>
+    <div class="userbar">
+      <span id="hUser">👤 -</span>
+      <button class="btn-out" id="hLogout" type="button">⏏ Keluar</button>
     </div>
   </header>
 
@@ -391,7 +398,7 @@ async function masuk(pin, nama, diam) {
   S.pin = pin; S.petugas = nama;
   try {
     const b = await api('bootstrap');
-    LS.set('aq_auth', { pin, nama }); LS.set('aq_boot', b);
+    LS.set('aq_auth', { pin, nama, tanggal: wib(Date.now()).tanggal }); LS.set('aq_boot', b);
     pakaiBoot(b); setOnline(true);
     tampilkanApp();
   } catch (e) {
@@ -404,11 +411,12 @@ async function masuk(pin, nama, diam) {
 function tampilkanApp() {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
   $('whoami').textContent = 'Petugas: ' + S.petugas;
+  $('hUser').textContent = '👤 ' + S.petugas;
   modeUI(); renderHist(); flush();
 }
 function logout(msg) {
-  stopCam(); LS.del('aq_auth');
-  S.pin = '';
+  stopCam(); LS.set('aq_auth', { nama: S.petugas || $('lgNama').value });
+  S.pin = ''; $('lgPin').value = '';
   $('app').classList.add('hide'); $('login').classList.remove('hide');
   $('lgErr').textContent = msg || '';
 }
@@ -796,7 +804,7 @@ $('izinForm').addEventListener('submit', async e => {
 });
 $('rBtn').onclick = tampilRekap; $('rCsv').onclick = unduhCsv;
 document.querySelectorAll('#rMode button').forEach(b => b.onclick = () => gantiModeRekap(b.dataset.m));
-$('logout').onclick = () => { if (confirm('Keluar dari akun petugas ini?')) logout(); };
+$('logout').onclick = $('hLogout').onclick = () => { if (confirm('Keluar dari akun petugas ini?')) logout(); };
 window.addEventListener('online', flush);
 
 function tick() { const w = wib(nowMs()); $('hJam').textContent = w.jam; $('hTanggal').textContent = tglPanjang(w); }
@@ -808,7 +816,10 @@ setInterval(syncHari, 60000);
   const w = wib(nowMs());
   $('iTanggal').value = w.tanggal; $('rTanggal').value = w.tanggal; $('rBulan').value = w.tanggal.slice(0, 7); isiSemester();
   const a = LS.get('aq_auth', null);
-  if (a && API) { $('lgNama').value = a.nama; masuk(a.pin, a.nama, true).catch(e => $('lgErr').textContent = e.message); }
+  if (a && a.nama) $('lgNama').value = a.nama;
+  // login hanya diingat sampai pergantian hari; setelah itu wajib PIN lagi
+  if (a && API && a.tanggal === wib(Date.now()).tanggal) masuk(a.pin, a.nama, true).catch(e => $('lgErr').textContent = e.message);
+  else if (a) { LS.set('aq_auth', { nama: a.nama }); }
 })();
 </script>
 </body>
