@@ -102,6 +102,12 @@
   button.stat.on{border-color:var(--navy);background:#eef4fa}
   .sumrow{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
   .note{font-size:12.5px;color:var(--mute)}
+  .ptg{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .ptg:last-child{border-bottom:0}
+  .ptg .av{width:34px;height:34px;border-radius:50%;background:#e8eef6;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+  .ptg .n{flex:1;min-width:0}.ptg .n small{color:var(--mute)}
+  .ptg .cnt{font-weight:800;color:var(--navy);text-align:right;font-size:18px;line-height:1}
+  .ptg .cnt small{display:block;font-size:11px;color:var(--mute);font-weight:600}
   .list .it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
   .list .it:last-child{border-bottom:0}
   .list .it .n{flex:1;min-width:0}
@@ -225,6 +231,10 @@
           <button class="btn ghost" id="hRefresh">↻</button>
         </div>
         <div class="stats" id="hStats"></div>
+      </div>
+      <div class="card">
+        <h3>👮 Petugas scanner hari ini</h3>
+        <div id="hPetugas"><p class="muted">Belum ada data.</p></div>
       </div>
       <div class="card">
         <div class="filters"><input class="inp" id="hCari" placeholder="Cari nama / NIS…"></div>
@@ -373,6 +383,7 @@ function pakaiBoot(b) {
   S.siswa.forEach(s => { S.byToken[s.token] = s; S.byNis[s.nis] = s; });
   if (b.waktuServer) S.skew = b.waktuServer - Date.now();
   if (b.hari) setHari(b.hari);
+  S.petugasHari = b.petugas || [];
   const tg = wib(nowMs()).tanggal;
   $('iTanggal').value = tg; $('rTanggal').value = tg; $('rBulan').value = tg.slice(0, 7); isiSemester();
   $('hSekolah').textContent = S.sekolah;
@@ -394,10 +405,16 @@ function terapkan(map, nis, r) {
   if (r.jenis === 'PULANG') rec.jamPulang = r.jam;
   map[nis] = rec;
 }
+function perangkat() {
+  const u = navigator.userAgent || '';
+  const os = /Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iPhone/iPad' : /Windows/i.test(u) ? 'Windows' : /Mac/i.test(u) ? 'Mac' : 'Lainnya';
+  const br = /Edg\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox\//.test(u) ? 'Firefox' : '';
+  return os + (br ? ' · ' + br : '');
+}
 async function masuk(pin, nama, diam) {
   S.pin = pin; S.petugas = nama;
   try {
-    const b = await api('bootstrap');
+    const b = await api('bootstrap', { login: !diam, perangkat: perangkat() });
     LS.set('aq_auth', { pin, nama, tanggal: wib(Date.now()).tanggal }); LS.set('aq_boot', b);
     pakaiBoot(b); setOnline(true);
     tampilkanApp();
@@ -415,6 +432,7 @@ function tampilkanApp() {
   modeUI(); renderHist(); flush();
 }
 function logout(msg) {
+  if (S.pin && !msg) api('logout').catch(() => {});
   stopCam(); LS.set('aq_auth', { nama: S.petugas || $('lgNama').value });
   S.pin = ''; $('lgPin').value = '';
   $('app').classList.add('hide'); $('login').classList.remove('hide');
@@ -439,7 +457,7 @@ function proses(token) {
   const scanId = Math.random().toString(36).slice(2) + ms.toString(36);
   const pred = { nis: s.nis, nama: s.nama, kelas: s.kelas, jam: w.jam, tanggal: w.tanggal, hasil: r.hasil, jenis: r.jenis || '' };
   if (r.jenis) terapkan(S.hari.map, s.nis, pred);
-  S.queue.push({ scanId, token, mode: S.mode, scanAt: ms, pred });
+  S.queue.push({ scanId, token, mode: S.mode, scanAt: ms, petugas: S.petugas, pred });
   LS.set('aq_queue', S.queue);
   S.history.unshift(Object.assign({ scanId, status: 'pending' }, pred));
   S.history = S.history.slice(0, 30); LS.set('aq_hist', S.history);
@@ -463,7 +481,7 @@ async function flush() {
   S.sending = true;
   const batch = S.queue.slice(0, 25);
   try {
-    const j = await api('scanBatch', { items: batch.map(q => ({ scanId: q.scanId, token: q.token, mode: q.mode, scanAt: q.scanAt })) });
+    const j = await api('scanBatch', { items: batch.map(q => ({ scanId: q.scanId, token: q.token, mode: q.mode, scanAt: q.scanAt, petugas: q.petugas || S.petugas })) });
     const done = {};
     (j.hasil || []).forEach(res => {
       done[res.scanId] = true;
@@ -482,7 +500,7 @@ async function flush() {
 }
 async function syncHari() {
   if (S.queue.length || !S.pin) return;
-  try { const j = await api('hariIni'); S.skew = j.waktuServer - Date.now(); setHari(j.hari); setOnline(true);
+  try { const j = await api('hariIni'); S.skew = j.waktuServer - Date.now(); setHari(j.hari); S.petugasHari = j.petugas || []; setOnline(true);
     if (S.tab === 'hari') renderHari(); }
   catch (e) { setOnline(false); }
 }
@@ -605,7 +623,15 @@ function statusSiswa(r) {
   if (r && r.ket) return [r.ket.split(':')[0], '#7c3aed', 'ket'];
   return ['Belum datang', '#94a3b8', 'belum'];
 }
+function htmlPetugas(list, kosong) {
+  if (!list || !list.length) return `<p class="muted">${kosong}</p>`;
+  return list.map(p => `<div class="ptg"><div class="av">${esc((p.nama || '?').trim().charAt(0).toUpperCase())}</div>
+    <div class="n"><b>${esc(p.nama)}</b>${p.nama === S.petugas ? ' <span class="chip" style="background:#0f2a43">Anda</span>' : ''}<br>
+    <small>${p.login ? 'Login ' + esc(p.login) : 'Tanpa catatan login'}${p.terakhir ? ' · scan terakhir ' + esc(p.terakhir) : ''}${p.scan ? ' · masuk ' + p.masuk + ', pulang ' + p.pulang : ''}</small></div>
+    <div class="cnt">${p.scan}<small>scan</small></div></div>`).join('');
+}
 function renderHari() {
+  $('hPetugas').innerHTML = htmlPetugas(S.petugasHari, 'Belum ada petugas yang login hari ini.');
   const k = $('hKelas').value, q = $('hCari').value.trim().toLowerCase();
   const list = S.siswa.filter(s => cocokKelas(s.kelas, k));
   const c = { hadir: 0, telat: 0, pulang: 0, ket: 0, belum: 0 };
@@ -662,7 +688,7 @@ async function tampilRekap() {
       const j = await api('harian', { tanggal: tgl });
       const map = {}; (j.hari.data || []).forEach(r => map[r.nis] = r);
       const hariIni = j.hari.tanggal === wib(nowMs()).tanggal;
-      rekap = { jenis: 'harian', tanggal: j.hari.tanggal, hariIni, kelas: $('rKelas').value,
+      rekap = { jenis: 'harian', tanggal: j.hari.tanggal, hariIni, kelas: $('rKelas').value, petugas: j.petugas || [],
         rows: S.siswa.filter(s => cocokKelas(s.kelas, $('rKelas').value)).map(s => { const r = map[s.nis] || {}; return { s, r, k: kategori(map[s.nis], hariIni) }; }) };
       renderHarian();
     } else {
@@ -693,7 +719,9 @@ function renderHarian() {
     .sort((a, b) => harianFilter === 'telat' ? String(a.r.jamMasuk).localeCompare(String(b.r.jamMasuk)) :
       (urutK[a.k] - urutK[b.k]) || a.s.kelas.localeCompare(b.s.kelas, 'id', { numeric: true }) || a.s.nama.localeCompare(b.s.nama));
   const judul = harianFilter === 'semua' ? 'Semua siswa' : `Daftar ${KAT[harianFilter][0].toLowerCase()} (${list.length})`;
-  $('rWrap').innerHTML = `<div class="stats" id="hrStats" style="margin-bottom:12px">${stat}</div>
+  $('rWrap').innerHTML = `<details style="margin-bottom:12px" ${R.petugas.length ? '' : ''}><summary style="cursor:pointer;font-weight:700">👮 Petugas scanner (${R.petugas.length})</summary>
+    <div style="margin-top:6px">${htmlPetugas(R.petugas, 'Tidak ada petugas tercatat di tanggal ini.')}</div></details>
+    <div class="stats" id="hrStats" style="margin-bottom:12px">${stat}</div>
     <h3>${esc(judul)}</h3><div class="list">` +
     (list.map((x, i) => {
       const det = [x.r.jamMasuk ? 'Masuk ' + x.r.jamMasuk.slice(0, 5) : '', x.r.jamPulang ? 'Pulang ' + x.r.jamPulang.slice(0, 5) : '', x.r.ket || ''].filter(Boolean).join(' · ');
