@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Absensi QR</title>
-<meta name="theme-color" content="#0f2a43">
+<meta name="theme-color" content="#14532d">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="config.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
   :root{
-    --navy:#0f2a43; --navy2:#173a5c; --bg:#f3f5f8; --card:#fff; --ink:#14212e; --mute:#6b7785;
+    --navy:#14532d; --navy2:#1f6b3a; --bg:#f3f5f8; --card:#fff; --ink:#14212e; --mute:#6b7785;
     --line:#e3e8ee; --green:#16a34a; --amber:#d97706; --red:#dc2626; --blue:#2563eb; --purple:#7c3aed; --gray:#64748b;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -24,8 +24,14 @@
   /* login */
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--navy),var(--navy2))}
   .login-box{background:#fff;border-radius:18px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
-  .login-box h1{margin:0 0 4px;font-size:22px}
+  .login-box{text-align:left}
+  .login-logo{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto 10px}
+  .login-box h1{margin:0 0 4px;font-size:22px;text-align:center}
+  #lgSekolah{text-align:center}
+  .hleft{display:flex;align-items:center;gap:10px;min-width:0}
+  .hlogo{width:40px;height:40px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
   .login-box p{margin:0 0 18px;color:var(--mute);font-size:14px}
+  .login-box p#lgSekolah{color:var(--navy);font-weight:700}
   label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 6px}
   .inp{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;outline:none}
   .inp:focus{border-color:var(--navy2)}
@@ -141,8 +147,9 @@
 <!-- ================= LOGIN ================= -->
 <section id="login">
   <form class="login-box" id="loginForm">
-    <h1>📋 Absensi QR</h1>
-    <p>Masuk sebagai guru / petugas piket</p>
+    <img src="logo-256.png" alt="Logo sekolah" class="login-logo">
+    <h1>Absensi QR</h1>
+    <p id="lgSekolah">Masuk sebagai guru / petugas piket</p>
     <label for="lgNama">Nama petugas</label>
     <input class="inp" id="lgNama" placeholder="Contoh: Pak Taufik" required autocomplete="name">
     <label for="lgPin">PIN</label>
@@ -156,9 +163,12 @@
 <section id="app" class="hide">
   <header>
     <div class="hrow">
-      <div style="min-width:0">
-        <div class="sekolah" id="hSekolah">Sekolah</div>
-        <div class="sub" id="hTanggal">-</div>
+      <div class="hleft">
+        <img src="logo-256.png" alt="" class="hlogo">
+        <div style="min-width:0">
+          <div class="sekolah" id="hSekolah">Sekolah</div>
+          <div class="sub" id="hTanggal">-</div>
+        </div>
       </div>
       <div style="text-align:right">
         <div class="clock" id="hJam">--:--:--</div>
@@ -626,7 +636,7 @@ function statusSiswa(r) {
 function htmlPetugas(list, kosong) {
   if (!list || !list.length) return `<p class="muted">${kosong}</p>`;
   return list.map(p => `<div class="ptg"><div class="av">${esc((p.nama || '?').trim().charAt(0).toUpperCase())}</div>
-    <div class="n"><b>${esc(p.nama)}</b>${p.nama === S.petugas ? ' <span class="chip" style="background:#0f2a43">Anda</span>' : ''}<br>
+    <div class="n"><b>${esc(p.nama)}</b>${p.nama === S.petugas ? ' <span class="chip" style="background:#14532d">Anda</span>' : ''}<br>
     <small>${p.login ? 'Login ' + esc(p.login) : 'Tanpa catatan login'}${p.terakhir ? ' · scan terakhir ' + esc(p.terakhir) : ''}${p.scan ? ' · masuk ' + p.masuk + ', pulang ' + p.pulang : ''}</small></div>
     <div class="cnt">${p.scan}<small>scan</small></div></div>`).join('');
 }
@@ -844,6 +854,8 @@ setInterval(syncHari, 60000);
   const w = wib(nowMs());
   $('iTanggal').value = w.tanggal; $('rTanggal').value = w.tanggal; $('rBulan').value = w.tanggal.slice(0, 7); isiSemester();
   const a = LS.get('aq_auth', null);
+  const bootLama = LS.get('aq_boot', null);
+  if (bootLama && bootLama.sekolah) $('lgSekolah').textContent = bootLama.sekolah;
   if (a && a.nama) $('lgNama').value = a.nama;
   // login hanya diingat sampai pergantian hari; setelah itu wajib PIN lagi
   if (a && API && a.tanggal === wib(Date.now()).tanggal) masuk(a.pin, a.nama, true).catch(e => $('lgErr').textContent = e.message);
