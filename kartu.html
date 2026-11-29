@@ -48,9 +48,10 @@
 </head>
 <body>
   <div class="panel">
-    <h1 style="display:flex;align-items:center;gap:10px"><img src="logo-256.png" alt="" style="width:40px;height:40px;object-fit:contain">Cetak Kartu QR Siswa</h1>
+    <h1 style="display:flex;align-items:center;gap:10px"><img src="logo-256.png" alt="" style="width:40px;height:40px;object-fit:contain"><img src="logo-smk-256.png" alt="" style="width:40px;height:40px;object-fit:contain;margin-left:-6px">Cetak Kartu QR Siswa</h1>
     <input id="pin" type="password" inputmode="numeric" placeholder="PIN admin">
     <button id="muat">Muat data</button>
+    <select id="unit" disabled><option value="">Semua unit</option><option value="SMA">SMA</option><option value="SMK">SMK</option></select>
     <select id="kelas" disabled><option value="">Semua kelas</option></select>
     <input id="cari" placeholder="Filter nama/NIS (opsional)" disabled>
     <button id="cetak" class="ghost" disabled>🖨 Cetak</button>
@@ -73,24 +74,34 @@ async function muat() {
     const j = await r.json();
     if (!j.ok) throw new Error(j.error);
     DATA = j;
-    const kelas = [...new Set(j.siswa.map(s => s.kelas))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
-    $('kelas').innerHTML = '<option value="">Semua kelas</option>' + kelas.map(k => `<option>${esc(k)}</option>`).join('');
-    ['kelas', 'cari', 'cetak'].forEach(id => $(id).disabled = false);
-    render();
+    DATA.siswa.forEach(s => { s.unit = s.unit || 'SMA'; });
+    ['unit', 'kelas', 'cari', 'cetak'].forEach(id => $(id).disabled = false);
+    isiKelas(); render();
   } catch (e) { $('info').textContent = 'Gagal: ' + e.message; }
 }
 
+function isiKelas() {
+  const u = $('unit').value;
+  const kelas = [...new Set(DATA.siswa.filter(s => !u || s.unit === u).map(s => s.unit + '|' + s.kelas))]
+    .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+  $('kelas').innerHTML = '<option value="">Semua kelas</option>' + kelas.map(k => `<option value="${esc(k)}">${esc(k.replace('|', ' · '))}</option>`).join('');
+}
+function unitInfo(u) {
+  const x = (DATA.unit || {})[u] || {};
+  return { nama: x.nama || DATA.sekolah, logo: x.logo || (u === 'SMK' ? 'logo-smk-256.png' : 'logo-256.png') };
+}
 function render() {
-  const k = $('kelas').value, q = $('cari').value.trim().toLowerCase();
+  const u = $('unit').value, k = $('kelas').value, q = $('cari').value.trim().toLowerCase();
   const list = DATA.siswa
-    .filter(s => (!k || s.kelas === k) && (!q || s.nama.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q)))
-    .sort((a, b) => a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) || a.nama.localeCompare(b.nama));
+    .filter(s => (!u || s.unit === u) && (!k || s.unit + '|' + s.kelas === k) && (!q || s.nama.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q)))
+    .sort((a, b) => a.unit.localeCompare(b.unit) || a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) || a.nama.localeCompare(b.nama));
   const wrap = $('pages'); wrap.innerHTML = '';
   for (let i = 0; i < list.length; i += 10) {
     const page = document.createElement('div'); page.className = 'page';
     list.slice(i, i + 10).forEach(s => {
-      const el = document.createElement('div'); el.className = 'kartu';
-      el.innerHTML = `<div class="k-top"><div class="k-brand"><img src="logo-256.png" alt=""><b>${esc(DATA.sekolah)}</b></div><span>KARTU ABSENSI</span></div>
+      const info = unitInfo(s.unit);
+      const el = document.createElement('div'); el.className = 'kartu' + (s.unit === 'SMK' ? ' smk' : '');
+      el.innerHTML = `<div class="k-top"><div class="k-brand"><img src="${esc(info.logo)}" alt=""><b>${esc(info.nama)}</b></div><span>KARTU ABSENSI</span></div>
         <div class="k-body"><div class="k-data"><div class="k-nama">${esc(s.nama)}</div>
         <div class="k-row">Kelas: <b>${esc(s.kelas)}</b></div><div class="k-row">NIS: <b>${esc(s.nis)}</b></div></div>
         <div class="k-qr"></div></div><div class="k-foot">Tunjukkan kartu ini saat datang & pulang sekolah</div>`;
@@ -104,7 +115,7 @@ function render() {
 
 $('muat').onclick = muat;
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') muat(); });
-$('kelas').onchange = render; $('cari').oninput = render;
+$('unit').onchange = () => { isiKelas(); render(); }; $('kelas').onchange = render; $('cari').oninput = render;
 $('cetak').onclick = () => window.print();
 </script>
 </body>

@@ -25,7 +25,8 @@
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--navy),var(--navy2))}
   .login-box{background:#fff;border-radius:18px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
   .login-box{text-align:left}
-  .login-logo{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto 10px}
+  .login-logos{display:flex;justify-content:center;gap:14px;margin:0 auto 10px}
+  .login-logo{display:block;width:84px;height:84px;object-fit:contain}
   .login-box h1{margin:0 0 4px;font-size:22px;text-align:center}
   #lgSekolah{text-align:center}
   .hleft{display:flex;align-items:center;gap:10px;min-width:0}
@@ -45,7 +46,7 @@
   /* header */
   header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:12px 16px 12px;padding-top:max(12px,env(safe-area-inset-top))}
   .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
-  .sekolah{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sekolah{font-weight:800;font-size:15px;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .sub{font-size:12.5px;opacity:.8}
   .clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px}
   .net{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.9}
@@ -147,7 +148,7 @@
 <!-- ================= LOGIN ================= -->
 <section id="login">
   <form class="login-box" id="loginForm">
-    <img src="logo-256.png" alt="Logo sekolah" class="login-logo">
+    <div class="login-logos"><img src="logo-256.png" alt="Logo SMA" class="login-logo"><img src="logo-smk-256.png" alt="Logo SMK" class="login-logo"></div>
     <h1>Absensi QR</h1>
     <p id="lgSekolah">Masuk sebagai guru / petugas piket</p>
     <label for="lgNama">Nama petugas</label>
@@ -164,7 +165,7 @@
   <header>
     <div class="hrow">
       <div class="hleft">
-        <img src="logo-256.png" alt="" class="hlogo">
+        <img src="logo-256.png" alt="" class="hlogo"><img src="logo-smk-256.png" alt="" class="hlogo" style="margin-left:-6px">
         <div style="min-width:0">
           <div class="sekolah" id="hSekolah">Sekolah</div>
           <div class="sub" id="hTanggal">-</div>
@@ -221,7 +222,7 @@
       <div class="card">
         <h3>Input manual (kartu hilang/rusak)</h3>
         <form class="row" id="manualForm">
-          <input class="inp" id="manualInp" list="dlSiswa" placeholder="Ketik NIS atau nama…" autocomplete="off">
+          <input class="inp" id="manualInp" list="dlSiswa" placeholder="Ketik NIS atau nama siswa…" autocomplete="off">
           <button class="btn" type="submit">Absen</button>
         </form>
         <datalist id="dlSiswa"></datalist>
@@ -256,7 +257,7 @@
     <div id="tab-izin" class="hide">
       <form class="card" id="izinForm">
         <h3>Input Izin / Sakit</h3>
-        <label>Kelas</label>
+        <label>Unit & kelas</label>
         <select class="inp" id="iKelas"></select>
         <label>Siswa</label>
         <select class="inp" id="iSiswa" required></select>
@@ -327,7 +328,7 @@ const LS = {
 };
 
 const S = {
-  pin: '', petugas: '', sekolah: '', aturan: {}, siswa: [], byToken: {}, byNis: {},
+  pin: '', petugas: '', sekolah: '', aturan: {}, siswa: [], unit: {}, byToken: {}, byId: {},
   hari: { tanggal: '', map: {} }, skew: 0, mode: LS.get('aq_mode', 'AUTO'),
   history: LS.get('aq_hist', []), queue: LS.get('aq_queue', []), online: true, sending: false,
   tab: 'scan', camOn: false, camWanted: false,
@@ -388,32 +389,34 @@ function setOnline(v) {
 
 /* ---------- data awal ---------- */
 function pakaiBoot(b) {
-  S.sekolah = b.sekolah; S.aturan = b.aturan; S.siswa = b.siswa || [];
-  S.byToken = {}; S.byNis = {};
-  S.siswa.forEach(s => { S.byToken[s.token] = s; S.byNis[s.nis] = s; });
+  S.sekolah = b.sekolah; S.aturan = b.aturan; S.siswa = b.siswa || []; S.unit = b.unit || {};
+  S.byToken = {}; S.byId = {};
+  S.siswa.forEach(s => { s.unit = s.unit || 'SMA'; s.id = s.id || s.unit + '-' + s.nis; S.byToken[s.token] = s; S.byId[s.id] = s; });
   if (b.waktuServer) S.skew = b.waktuServer - Date.now();
   if (b.hari) setHari(b.hari);
   S.petugasHari = b.petugas || [];
   const tg = wib(nowMs()).tanggal;
   $('iTanggal').value = tg; $('rTanggal').value = tg; $('rBulan').value = tg.slice(0, 7); isiSemester();
   $('hSekolah').textContent = S.sekolah;
-  $('dlSiswa').innerHTML = S.siswa.map(s => `<option value="${esc(s.nis)} - ${esc(s.nama)} (${esc(s.kelas)})">`).join('');
+  $('dlSiswa').innerHTML = S.siswa.map(s => `<option value="${esc(s.id)} - ${esc(s.nama)} (${esc(s.kelas)})">`).join('');
   isiKelas();
   renderCounter();
 }
 function setHari(h) {
   const map = {};
-  (h.data || []).forEach(r => map[r.nis] = r);
+  (h.data || []).forEach(r => map[kunci(r)] = r);
   // gabungkan scan lokal yang belum terkirim
-  S.queue.forEach(q => { const p = q.pred; if (p && p.tanggal === h.tanggal) terapkan(map, p.nis, p); });
+  S.queue.forEach(q => { const p = q.pred; if (p && p.tanggal === h.tanggal) terapkan(map, kunci(p), p); });
   S.hari = { tanggal: h.tanggal, map };
   renderCounter();
 }
-function terapkan(map, nis, r) {
-  const rec = Object.assign({}, map[nis] || { nis });
+/** ID siswa = UNIT-NIS (mis. SMA-0001). Data lama tanpa id dianggap SMA. */
+function kunci(r) { return r.id || ('SMA-' + r.nis); }
+function terapkan(map, id, r) {
+  const rec = Object.assign({}, map[id] || { id });
   if (r.jenis === 'MASUK') { rec.jamMasuk = r.jam; rec.statusMasuk = r.hasil === 'TERLAMBAT' ? 'Terlambat' : 'Tepat waktu'; }
   if (r.jenis === 'PULANG') rec.jamPulang = r.jam;
-  map[nis] = rec;
+  map[id] = rec;
 }
 function perangkat() {
   const u = navigator.userAgent || '';
@@ -463,10 +466,10 @@ function proses(token) {
   if (S.hari.tanggal !== w.tanggal) { S.hari = { tanggal: w.tanggal, map: {} }; syncHari(); }
   const s = S.byToken[token];
   if (!s) { tampilHasil({ hasil: 'TIDAK_DIKENAL', jam: w.jam }); return; }
-  const r = putuskan(S.hari.map[s.nis], S.mode, w.jam, S.aturan, w.dow);
+  const r = putuskan(S.hari.map[s.id], S.mode, w.jam, S.aturan, w.dow);
   const scanId = Math.random().toString(36).slice(2) + ms.toString(36);
-  const pred = { nis: s.nis, nama: s.nama, kelas: s.kelas, jam: w.jam, tanggal: w.tanggal, hasil: r.hasil, jenis: r.jenis || '' };
-  if (r.jenis) terapkan(S.hari.map, s.nis, pred);
+  const pred = { id: s.id, nis: s.nis, unit: s.unit, nama: s.nama, kelas: s.kelas, jam: w.jam, tanggal: w.tanggal, hasil: r.hasil, jenis: r.jenis || '' };
+  if (r.jenis) terapkan(S.hari.map, s.id, pred);
   S.queue.push({ scanId, token, mode: S.mode, scanAt: ms, petugas: S.petugas, pred });
   LS.set('aq_queue', S.queue);
   S.history.unshift(Object.assign({ scanId, status: 'pending' }, pred));
@@ -479,7 +482,7 @@ function tampilHasil(r) {
   const el = $('hasil');
   el.className = 'card c-' + r.hasil;
   el.innerHTML = `<div class="ic">${ic}</div><div><div class="nm">${esc(r.nama || lb)}</div>
-    <div class="ds">${r.nama ? esc(lb) + ' · ' : ''}${r.kelas ? esc(r.kelas) + ' · ' : ''}${esc((r.jam || '').slice(0, 5))}</div></div>`;
+    <div class="ds">${r.nama ? esc(lb) + ' · ' : ''}${r.kelas ? esc((r.unit ? r.unit + ' ' : '') + r.kelas) + ' · ' : ''}${esc((r.jam || '').slice(0, 5))}</div></div>`;
   const f = $('flash'); f.style.background = WARNA[r.hasil] || '#000'; f.style.opacity = .45;
   setTimeout(() => f.style.opacity = 0, 350);
   bunyi(r.hasil);
@@ -497,7 +500,7 @@ async function flush() {
       done[res.scanId] = true;
       const h = S.history.find(x => x.scanId === res.scanId);
       if (h) Object.assign(h, { status: 'ok', hasil: res.hasil, jenis: res.jenis || '', jam: res.jam || h.jam });
-      if (res.jenis && res.tanggal === S.hari.tanggal) terapkan(S.hari.map, res.nis, res);
+      if (res.jenis && res.tanggal === S.hari.tanggal) terapkan(S.hari.map, kunci(res), res);
     });
     S.queue = S.queue.filter(q => !done[q.scanId]);
     LS.set('aq_queue', S.queue); LS.set('aq_hist', S.history);
@@ -519,9 +522,9 @@ async function batal(scanId) {
   if (!h || !h.jenis) return;
   if (!confirm(`Batalkan absen ${h.jenis === 'MASUK' ? 'masuk' : 'pulang'} ${h.nama}?`)) return;
   try {
-    await api('batal', { nis: h.nis, jenis: h.jenis, tanggal: h.tanggal });
+    await api('batal', { id: kunci(h), jenis: h.jenis, tanggal: h.tanggal });
     h.status = 'batal';
-    const rec = S.hari.map[h.nis];
+    const rec = S.hari.map[kunci(h)];
     if (rec) { if (h.jenis === 'MASUK') { rec.jamMasuk = ''; rec.statusMasuk = ''; } else rec.jamPulang = ''; }
     LS.set('aq_hist', S.history); renderHist(); renderCounter(); toast('Absen dibatalkan');
   } catch (e) { toast('Gagal membatalkan: ' + e.message); }
@@ -590,8 +593,12 @@ function bunyi(h) {
 }
 function vib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 
-/* ---------- kelas ---------- */
-function daftarKelas() { return [...new Set(S.siswa.map(s => s.kelas))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true })); }
+/* ---------- unit & kelas ---------- */
+const UNIT_KODE = ['SMA', 'SMK'];
+const urutKelas = (a, b) => (+tingkat(a) || 99) - (+tingkat(b) || 99) || a.localeCompare(b, 'id', { numeric: true });
+function unitAda() { return UNIT_KODE.filter(u => S.siswa.some(s => s.unit === u)); }
+function namaUnit(u) { return (S.unit[u] && S.unit[u].nama) || u; }
+function kelasUnit(u) { return [...new Set(S.siswa.filter(s => s.unit === u).map(s => s.kelas).filter(Boolean))].sort(urutKelas); }
 function tingkat(kelas) {
   const k = String(kelas || '').toUpperCase().trim();
   const r = k.match(/^(XII|XI|X|IX|VIII|VII)(?![A-Z])/);
@@ -599,32 +606,49 @@ function tingkat(kelas) {
   const n = k.replace(/^KELAS\s*/, '').match(/^(\d{1,2})(?!\d)/);
   return n ? n[1] : '';
 }
-function cocokKelas(kelas, f) {
+/** Filter: '' = semua · 'SMA' = satu unit · 'SMA|T:10' = satu tingkat · 'SMA|K:X-1' = satu rombel */
+function cocok(s, f) {
   if (!f) return true;
-  if (f.indexOf('T:') === 0) return tingkat(kelas) === f.slice(2);
-  return kelas === f;
+  const i = f.indexOf('|'), u = i < 0 ? f : f.slice(0, i), x = i < 0 ? '' : f.slice(i + 1);
+  if ((s.unit || 'SMA') !== u) return false;
+  if (!x) return true;
+  if (x.indexOf('T:') === 0) return tingkat(s.kelas) === x.slice(2);
+  return s.kelas === x.slice(2);
 }
-function labelFilter(f) { return !f ? 'Semua kelas' : f.indexOf('T:') === 0 ? 'Kelas ' + f.slice(2) + ' (semua rombel)' : 'Kelas ' + f; }
+function labelFilter(f) {
+  if (!f) return 'Semua unit';
+  const i = f.indexOf('|'), u = i < 0 ? f : f.slice(0, i), x = i < 0 ? '' : f.slice(i + 1);
+  if (!x) return u + ' (semua kelas)';
+  return u + ' · ' + (x.indexOf('T:') === 0 ? 'Kelas ' + x.slice(2) + ' (semua rombel)' : 'Kelas ' + x.slice(2));
+}
 function opsiKelas() {
-  const k = daftarKelas();
-  const t = [...new Set(k.map(tingkat).filter(Boolean))].sort((a, b) => a - b);
-  let h = '<option value="">Semua kelas</option>';
-  if (t.length) h += '<optgroup label="Per tingkat">' + t.map(x => `<option value="T:${x}">Kelas ${x} (semua rombel)</option>`).join('') + '</optgroup>';
-  h += '<optgroup label="Per rombel">' + k.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('') + '</optgroup>';
+  const units = unitAda();
+  let h = `<option value="">Semua unit (${units.join(' + ') || '-'})</option>`;
+  units.forEach(u => {
+    const k = kelasUnit(u);
+    const t = [...new Set(k.map(tingkat).filter(Boolean))].sort((a, b) => a - b);
+    h += `<optgroup label="${esc(u)} — ${esc(namaUnit(u))}"><option value="${u}">Semua ${u}</option>` +
+      t.map(x => `<option value="${u}|T:${x}">${u} · Kelas ${x} (semua rombel)</option>`).join('') +
+      k.map(x => `<option value="${u}|K:${esc(x)}">${u} · ${esc(x)}</option>`).join('') + '</optgroup>';
+  });
   return h;
 }
 function isiKelas() {
-  const k = daftarKelas();
   const semua = opsiKelas();
+  const hv = $('hKelas').value, rv = $('rKelas').value, iv = $('iKelas').value;
   $('hKelas').innerHTML = semua; $('rKelas').innerHTML = semua;
-  $('iKelas').innerHTML = k.map(x => `<option>${esc(x)}</option>`).join('');
+  $('iKelas').innerHTML = unitAda().map(u => `<optgroup label="${esc(u)}">` +
+    kelasUnit(u).map(k => `<option value="${u}|${esc(k)}">${u} · ${esc(k)}</option>`).join('') + '</optgroup>').join('');
+  [['hKelas', hv], ['rKelas', rv], ['iKelas', iv]].forEach(([id, v]) => { if (v && [...$(id).options].some(o => o.value === v)) $(id).value = v; });
   isiSiswaIzin();
 }
 function isiSiswaIzin() {
-  const k = $('iKelas').value;
-  $('iSiswa').innerHTML = S.siswa.filter(s => s.kelas === k).sort((a, b) => a.nama.localeCompare(b.nama))
-    .map(s => `<option value="${esc(s.nis)}">${esc(s.nama)} (${esc(s.nis)})</option>`).join('');
+  const v = $('iKelas').value, i = v.indexOf('|'), u = v.slice(0, i), k = v.slice(i + 1);
+  $('iSiswa').innerHTML = S.siswa.filter(s => s.unit === u && s.kelas === k).sort((a, b) => a.nama.localeCompare(b.nama))
+    .map(s => `<option value="${esc(s.id)}">${esc(s.nama)} (${esc(s.nis)})</option>`).join('');
 }
+const ket = s => `${s.unit} ${s.kelas} · ${s.nis}`;
+const sortSiswa = (a, b) => (a.unit || '').localeCompare(b.unit || '') || urutKelas(a.kelas, b.kelas) || a.nama.localeCompare(b.nama);
 
 /* ---------- tab hari ini ---------- */
 function statusSiswa(r) {
@@ -643,18 +667,18 @@ function htmlPetugas(list, kosong) {
 function renderHari() {
   $('hPetugas').innerHTML = htmlPetugas(S.petugasHari, 'Belum ada petugas yang login hari ini.');
   const k = $('hKelas').value, q = $('hCari').value.trim().toLowerCase();
-  const list = S.siswa.filter(s => cocokKelas(s.kelas, k));
+  const list = S.siswa.filter(s => cocok(s, k));
   const c = { hadir: 0, telat: 0, pulang: 0, ket: 0, belum: 0 };
-  const rows = list.map(s => { const st = statusSiswa(S.hari.map[s.nis]); c[st[2]]++; return { s, st }; });
+  const rows = list.map(s => { const st = statusSiswa(S.hari.map[s.id]); c[st[2]]++; return { s, st }; });
   $('hStats').innerHTML = [
-    ['Hadir', c.hadir + c.telat + c.pulang, '#16a34a'], ['Terlambat', list.filter(s => { const r = S.hari.map[s.nis]; return r && r.jamMasuk && r.statusMasuk === 'Terlambat'; }).length, '#d97706'],
+    ['Hadir', c.hadir + c.telat + c.pulang, '#16a34a'], ['Terlambat', list.filter(s => { const r = S.hari.map[s.id]; return r && r.jamMasuk && r.statusMasuk === 'Terlambat'; }).length, '#d97706'],
     ['Belum datang', c.belum, '#64748b'], ['Sudah pulang', c.pulang, '#2563eb'], ['Izin/Sakit', c.ket, '#7c3aed'], ['Total', list.length, '#14212e']
   ].map(x => `<div class="stat"><b style="color:${x[2]}">${x[1]}</b><span>${x[0]}</span></div>`).join('');
   const urut = { belum: 0, ket: 1, telat: 2, hadir: 3, pulang: 4 };
   $('hList').innerHTML = rows
     .filter(x => !q || x.s.nama.toLowerCase().includes(q) || x.s.nis.toLowerCase().includes(q))
-    .sort((a, b) => urut[a.st[2]] - urut[b.st[2]] || a.s.kelas.localeCompare(b.s.kelas, 'id', { numeric: true }) || a.s.nama.localeCompare(b.s.nama))
-    .map(x => `<div class="it"><div class="n"><b>${esc(x.s.nama)}</b><br><small>${esc(x.s.kelas)} · ${esc(x.s.nis)}</small></div>
+    .sort((a, b) => urut[a.st[2]] - urut[b.st[2]] || sortSiswa(a.s, b.s))
+    .map(x => `<div class="it"><div class="n"><b>${esc(x.s.nama)}</b><br><small>${esc(ket(x.s))}</small></div>
       <span class="chip" style="background:${x.st[1]}">${esc(x.st[0])}</span></div>`).join('') || '<p class="muted">Tidak ada data.</p>';
 }
 
@@ -696,10 +720,10 @@ async function tampilRekap() {
     if (rekapMode === 'harian') {
       const tgl = $('rTanggal').value;
       const j = await api('harian', { tanggal: tgl });
-      const map = {}; (j.hari.data || []).forEach(r => map[r.nis] = r);
+      const map = {}; (j.hari.data || []).forEach(r => map[kunci(r)] = r);
       const hariIni = j.hari.tanggal === wib(nowMs()).tanggal;
       rekap = { jenis: 'harian', tanggal: j.hari.tanggal, hariIni, kelas: $('rKelas').value, petugas: j.petugas || [],
-        rows: S.siswa.filter(s => cocokKelas(s.kelas, $('rKelas').value)).map(s => { const r = map[s.nis] || {}; return { s, r, k: kategori(map[s.nis], hariIni) }; }) };
+        rows: S.siswa.filter(s => cocok(s, $('rKelas').value)).map(s => { const r = map[s.id] || {}; return { s, r, k: kategori(map[s.id], hariIni) }; }) };
       renderHarian();
     } else {
       let dari, sampai, label;
@@ -707,7 +731,7 @@ async function tampilRekap() {
       else { [dari, sampai] = $('rSemester').value.split('|'); label = $('rSemester').selectedOptions[0].textContent; }
       const j = await api('rekap', { dari, sampai });
       rekap = { jenis: rekapMode, label, dari, sampai, hariEfektif: j.hariEfektif, kelas: $('rKelas').value,
-        rows: j.rows.filter(r => cocokKelas(r.kelas, $('rKelas').value)), urut: 'kelas' };
+        rows: j.rows.map(r => Object.assign({ unit: 'SMA' }, r)).filter(r => cocok(r, $('rKelas').value)), urut: 'kelas' };
       renderRentang();
     }
     $('rCsv').disabled = false;
@@ -727,7 +751,7 @@ function renderHarian() {
   const urutK = { telat: 0, tepat: 1, belum: 2, alpa: 2, izin: 3, sakit: 4, dispen: 5 };
   const list = R.rows.filter(x => harianFilter === 'semua' || x.k === harianFilter)
     .sort((a, b) => harianFilter === 'telat' ? String(a.r.jamMasuk).localeCompare(String(b.r.jamMasuk)) :
-      (urutK[a.k] - urutK[b.k]) || a.s.kelas.localeCompare(b.s.kelas, 'id', { numeric: true }) || a.s.nama.localeCompare(b.s.nama));
+      (urutK[a.k] - urutK[b.k]) || sortSiswa(a.s, b.s));
   const judul = harianFilter === 'semua' ? 'Semua siswa' : `Daftar ${KAT[harianFilter][0].toLowerCase()} (${list.length})`;
   $('rWrap').innerHTML = `<details style="margin-bottom:12px" ${R.petugas.length ? '' : ''}><summary style="cursor:pointer;font-weight:700">👮 Petugas scanner (${R.petugas.length})</summary>
     <div style="margin-top:6px">${htmlPetugas(R.petugas, 'Tidak ada petugas tercatat di tanggal ini.')}</div></details>
@@ -735,7 +759,7 @@ function renderHarian() {
     <h3>${esc(judul)}</h3><div class="list">` +
     (list.map((x, i) => {
       const det = [x.r.jamMasuk ? 'Masuk ' + x.r.jamMasuk.slice(0, 5) : '', x.r.jamPulang ? 'Pulang ' + x.r.jamPulang.slice(0, 5) : '', x.r.ket || ''].filter(Boolean).join(' · ');
-      return `<div class="it"><div class="n"><b>${i + 1}. ${esc(x.s.nama)}</b><br><small>${esc(x.s.kelas)} · ${esc(x.s.nis)}${det ? ' · ' + esc(det) : ''}</small></div>
+      return `<div class="it"><div class="n"><b>${i + 1}. ${esc(x.s.nama)}</b><br><small>${esc(ket(x.s))}${det ? ' · ' + esc(det) : ''}</small></div>
         <span class="chip" style="background:${KAT[x.k][1]}">${KAT[x.k][0]}</span></div>`;
     }).join('') || '<p class="muted">Tidak ada siswa di kategori ini. 👍</p>') + '</div>';
   document.querySelectorAll('#hrStats button').forEach(b => b.onclick = () => { harianFilter = b.dataset.k; renderHarian(); });
@@ -746,7 +770,7 @@ function renderRentang() {
   const rata = R.rows.length ? Math.round(R.rows.reduce((a, r) => a + r.persen, 0) / R.rows.length) : 0;
   $('rInfo').textContent = `${labelFilter(R.kelas)} · ${R.label} · Hari efektif ${R.hariEfektif} hari · Rata-rata kehadiran ${rata}%`;
   const fn = {
-    kelas: (a, b) => a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) || a.nama.localeCompare(b.nama),
+    kelas: sortSiswa,
     telat: (a, b) => b.T - a.T || a.nama.localeCompare(b.nama),
     alpa: (a, b) => b.A - a.A || a.nama.localeCompare(b.nama),
     persen: (a, b) => a.persen - b.persen || a.nama.localeCompare(b.nama),
@@ -760,7 +784,7 @@ function renderRentang() {
       <option value="kelas">Urut: kelas & nama</option><option value="telat">Urut: paling sering terlambat</option>
       <option value="alpa">Urut: alpa terbanyak</option><option value="persen">Urut: kehadiran terendah</option></select></div>
     <table class="tbl"><thead><tr><th>Nama</th><th>H</th><th>T</th><th>I</th><th>S</th><th>D</th><th>A</th><th>%</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td><b>${esc(r.nama)}</b><br><small class="muted">${esc(r.kelas)}</small></td><td>${r.H}</td><td style="color:${r.T ? '#d97706' : 'inherit'}">${r.T}</td><td>${r.I}</td><td>${r.S}</td><td>${r.D}</td><td style="color:${r.A ? '#dc2626' : 'inherit'}">${r.A}</td><td>${r.persen}</td></tr>`).join('') +
+    rows.map(r => `<tr><td><b>${esc(r.nama)}</b><br><small class="muted">${esc(r.unit + ' ' + r.kelas)}</small></td><td>${r.H}</td><td style="color:${r.T ? '#d97706' : 'inherit'}">${r.T}</td><td>${r.I}</td><td>${r.S}</td><td>${r.D}</td><td style="color:${r.A ? '#dc2626' : 'inherit'}">${r.A}</td><td>${r.persen}</td></tr>`).join('') +
     `</tbody></table><p class="note">H=Hadir (termasuk terlambat), T=Terlambat, I=Izin, S=Sakit, D=Dispensasi, A=Alpa. Hari efektif = hari yang ada absen masuk.</p>`;
   $('rUrut').value = R.urut;
   $('rUrut').onchange = e => { rekap.urut = e.target.value; renderRentang(); };
@@ -769,15 +793,15 @@ function unduhCsv() {
   if (!rekap) return;
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
   let lines, nama;
-  const kls = rekap.kelas ? '-' + rekap.kelas.replace('T:', 'kelas') : '';
+  const kls = rekap.kelas ? '-' + rekap.kelas.replace('T:', 'kelas').replace('K:', '').replace(/[|\s/]+/g, '-') : '';
   if (rekap.jenis === 'harian') {
-    lines = [['NIS', 'Nama', 'Kelas', 'Status', 'Jam Masuk', 'Jam Pulang', 'Keterangan'].map(q).join(';')];
-    rekap.rows.slice().sort((a, b) => a.s.kelas.localeCompare(b.s.kelas, 'id', { numeric: true }) || a.s.nama.localeCompare(b.s.nama))
-      .forEach(x => lines.push([q('\t' + x.s.nis), q(x.s.nama), q(x.s.kelas), q(KAT[x.k][0]), q(x.r.jamMasuk || ''), q(x.r.jamPulang || ''), q(x.r.ket || '')].join(';')));
+    lines = [['Unit', 'NIS', 'Nama', 'Kelas', 'Status', 'Jam Masuk', 'Jam Pulang', 'Keterangan'].map(q).join(';')];
+    rekap.rows.slice().sort((a, b) => sortSiswa(a.s, b.s))
+      .forEach(x => lines.push([q(x.s.unit), q('\t' + x.s.nis), q(x.s.nama), q(x.s.kelas), q(KAT[x.k][0]), q(x.r.jamMasuk || ''), q(x.r.jamPulang || ''), q(x.r.ket || '')].join(';')));
     nama = `rekap-harian-${rekap.tanggal}${kls}.csv`;
   } else {
-    lines = [['NIS', 'Nama', 'Kelas', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Dispensasi', 'Alpa', '% Hadir'].map(q).join(';')];
-    rekap.rows.forEach(r => lines.push([q('\t' + r.nis), q(r.nama), q(r.kelas), r.H, r.T, r.I, r.S, r.D, r.A, r.persen].join(';')));
+    lines = [['Unit', 'NIS', 'Nama', 'Kelas', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Dispensasi', 'Alpa', '% Hadir'].map(q).join(';')];
+    rekap.rows.slice().sort(sortSiswa).forEach(r => lines.push([q(r.unit), q('\t' + r.nis), q(r.nama), q(r.kelas), r.H, r.T, r.I, r.S, r.D, r.A, r.persen].join(';')));
     nama = `rekap-${rekap.jenis}-${rekap.dari}_${rekap.sampai}${kls}.csv`;
   }
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -819,8 +843,10 @@ $('camStop').onclick = () => stopCam();
 $('manualForm').addEventListener('submit', e => {
   e.preventDefault(); initAudio();
   const v = $('manualInp').value.trim(); if (!v) return;
-  const nis = v.split(' - ')[0].trim();
-  let s = S.byNis[nis] || S.siswa.find(x => x.nama.toLowerCase() === v.toLowerCase());
+  const kode = v.split(' - ')[0].trim();
+  const samaNis = S.siswa.filter(x => x.nis === kode);
+  let s = S.byId[kode.toUpperCase()] || (samaNis.length === 1 ? samaNis[0] : null) || S.siswa.find(x => x.nama.toLowerCase() === v.toLowerCase());
+  if (!s && samaNis.length > 1) { toast('NIS ' + kode + ' ada di SMA & SMK. Pilih dari daftar.'); return; }
   if (!s) { const m = S.siswa.filter(x => x.nama.toLowerCase().includes(v.toLowerCase())); if (m.length === 1) s = m[0]; }
   if (!s) { toast('Siswa tidak ditemukan. Pilih dari daftar.'); return; }
   proses(s.token); $('manualInp').value = '';
@@ -834,8 +860,8 @@ document.querySelectorAll('#iJenis button').forEach(b => b.onclick = () => {
 $('izinForm').addEventListener('submit', async e => {
   e.preventDefault(); $('iBtn').disabled = true; $('iErr').textContent = '';
   try {
-    const j = await api('izin', { nis: $('iSiswa').value, jenis: jenisIzin, tanggal: $('iTanggal').value, catatan: $('iCatatan').value });
-    if (j.tanggal === S.hari.tanggal) { const rec = S.hari.map[$('iSiswa').value] || { nis: $('iSiswa').value }; rec.ket = j.keterangan; S.hari.map[rec.nis] = rec; }
+    const j = await api('izin', { id: $('iSiswa').value, jenis: jenisIzin, tanggal: $('iTanggal').value, catatan: $('iCatatan').value });
+    if (j.tanggal === S.hari.tanggal) { const id = $('iSiswa').value, rec = S.hari.map[id] || { id }; rec.ket = j.keterangan; S.hari.map[id] = rec; }
     toast(`Tersimpan: ${j.nama} — ${j.keterangan || 'keterangan dihapus'}`); $('iCatatan').value = '';
   } catch (err) { $('iErr').textContent = 'Gagal: ' + err.message; }
   $('iBtn').disabled = false;
