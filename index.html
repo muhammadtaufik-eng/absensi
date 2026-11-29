@@ -164,6 +164,19 @@
   .warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
   .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;max-width:90%;text-align:center}
   .muted{color:var(--mute);font-size:13px}
+  .peran{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+  .peran button{font:inherit;padding:12px 8px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;color:var(--ink);cursor:pointer;line-height:1.2}
+  .peran button small{display:block;font-weight:400;font-size:11.5px;color:var(--mute);margin-top:3px}
+  .peran button.on{border-color:var(--navy);background:#ecfdf3;color:var(--navy)}
+  .badge{display:inline-block;font-size:11px;font-weight:800;border-radius:20px;padding:2px 9px;margin-left:6px;vertical-align:middle;letter-spacing:.3px}
+  .badge.guru{background:#dbeafe;color:#1e40af}
+  .badge.admin{background:#facc15;color:#422006}
+  .it .acts{display:flex;gap:6px;align-items:center;flex:none}
+  .ibtn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:9px;padding:5px 8px;cursor:pointer;font-size:14px;line-height:1}
+  .ibtn.del{border-color:#fecaca;background:#fef2f2}
+  .edit-form{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;display:grid;gap:8px}
+  .edit-form .row2{display:flex;gap:8px;flex-wrap:wrap}
+  .edit-form .row2 > *{flex:1;min-width:110px}
 </style>
 </head>
 <body>
@@ -174,9 +187,14 @@
     <div class="login-logos"><img src="logo-256.png" alt="Logo sekolah" class="login-logo" style="width:96px;height:96px"></div>
     <h1>Absensi QR</h1>
     <p id="lgSekolah">Masuk sebagai guru / petugas piket</p>
-    <label for="lgNama">Nama petugas</label>
+    <label>Masuk sebagai</label>
+    <div class="peran" id="lgPeran">
+      <button type="button" data-p="guru" class="on">👩‍🏫 Guru<small>Scan, izin, rekap</small></button>
+      <button type="button" data-p="admin">🔑 Admin<small>Kelola data & kartu</small></button>
+    </div>
+    <label for="lgNama">Nama</label>
     <input class="inp" id="lgNama" placeholder="Contoh: Pak Taufik" required autocomplete="name">
-    <label for="lgPin">PIN</label>
+    <label for="lgPin" id="lgPinLbl">PIN Guru</label>
     <input class="inp" id="lgPin" type="password" inputmode="numeric" placeholder="••••••" required>
     <button class="btn block" id="lgBtn" type="submit">Masuk</button>
     <div class="err" id="lgErr"></div>
@@ -338,6 +356,20 @@
           <button class="btn" id="aSemBtn" type="button">Simpan</button>
         </div>
         <div class="admin-sec">
+          <h3>🖨 Kartu QR</h3>
+          <a class="btn ghost block" href="kartu.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">Buka halaman Cetak Kartu</a>
+        </div>
+        <div class="admin-sec">
+          <h3>🔑 Ganti PIN</h3>
+          <select class="inp" id="pJenis"><option value="guru">PIN Guru (dipakai semua guru)</option><option value="admin">PIN Admin (khusus admin)</option></select>
+          <div class="mini-form" style="margin-top:8px">
+            <input class="inp" id="pBaru" type="password" inputmode="numeric" placeholder="PIN baru" maxlength="12" autocomplete="new-password">
+            <input class="inp" id="pUlang" type="password" inputmode="numeric" placeholder="Ulangi PIN baru" maxlength="12" autocomplete="new-password">
+          </div>
+          <button class="btn block" id="pBtn" type="button">Simpan PIN baru</button>
+          <p class="muted" id="pInfo">Setelah PIN Guru diganti, semua guru harus masuk ulang dengan PIN baru. PIN tidak boleh angka sama semua / berurutan, dan PIN Guru harus beda dengan PIN Admin.</p>
+        </div>
+        <div class="admin-sec">
           <h3>🗑 Reset data</h3>
           <label>Yang direset</label>
           <select class="inp" id="aLingkup">
@@ -394,7 +426,7 @@ const LS = {
 };
 
 const S = {
-  pin: '', petugas: '', sekolah: '', aturan: {}, siswa: [], unit: {}, kelas: { SMA: [], SMK: [] }, admin: false, semester: '', tahunAjaran: '', byToken: {}, byId: {},
+  pin: '', peran: 'guru', petugas: '', sekolah: '', aturan: {}, siswa: [], unit: {}, kelas: { SMA: [], SMK: [] }, admin: false, semester: '', tahunAjaran: '', byToken: {}, byId: {},
   hari: { tanggal: '', map: {} }, skew: 0, mode: LS.get('aq_mode', 'AUTO'),
   history: LS.get('aq_hist', []), queue: LS.get('aq_queue', []), online: true, sending: false,
   tab: 'scan', camOn: false, camWanted: false,
@@ -439,13 +471,38 @@ const WARNA = { TEPAT_WAKTU: '#16a34a', TERLAMBAT: '#d97706', PULANG: '#2563eb',
   SUDAH_MASUK: '#475569', SUDAH_PULANG: '#475569', TIDAK_DIKENAL: '#dc2626', DIBATALKAN: '#94a3b8' };
 
 /* ---------- API ---------- */
+function perangkatId() {
+  let d = LS.get('aq_dev', '');
+  if (!d) { d = 'D' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); LS.set('aq_dev', d); }
+  return d;
+}
 async function api(action, data) {
   const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ action, pin: S.pin, petugas: S.petugas }, data || {})) });
+    body: JSON.stringify(Object.assign({ action, pin: S.pin, peran: S.peran, petugas: S.petugas, perangkatId: perangkatId() }, data || {})) });
   const j = await res.json();
-  if (!j.ok && j.code === 'PIN') { logout('PIN salah atau sudah diganti. Silakan masuk lagi.'); throw new Error(j.error); }
-  if (!j.ok) throw new Error(j.error || 'Gagal');
+  if (!j.ok) {
+    const err = new Error(j.error || 'Gagal'); err.code = j.code || 'X';
+    if (j.code === 'PIN' && $('app') && !$('app').classList.contains('hide')) logout(j.error || 'PIN sudah diganti. Silakan masuk lagi.');
+    throw err;
+  }
   return j;
+}
+/* ---------- sesi admin: keluar otomatis setelah 30 menit tidak dipakai ---------- */
+const ADMIN_IDLE = 30 * 60 * 1000;
+let lastAct = Date.now();
+function catatAktif() {
+  const t = Date.now();
+  if (t - lastAct > 15000) LS.set('aq_act', t);
+  lastAct = t;
+}
+['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, catatAktif, { passive: true }));
+setInterval(() => {
+  if (S.pin && S.peran === 'admin' && Date.now() - lastAct > ADMIN_IDLE) logout('Sesi Admin berakhir karena 30 menit tidak dipakai. Silakan masuk lagi.', true);
+}, 20000);
+function pilihPeran(p) {
+  S.peran = p === 'admin' ? 'admin' : 'guru';
+  document.querySelectorAll('#lgPeran button').forEach(b => b.classList.toggle('on', b.dataset.p === S.peran));
+  $('lgPinLbl').textContent = S.peran === 'admin' ? 'PIN Admin' : 'PIN Guru';
 }
 function setOnline(v) {
   S.online = v;
@@ -456,7 +513,7 @@ function setOnline(v) {
 /* ---------- data awal ---------- */
 function pakaiBoot(b) {
   S.sekolah = b.sekolah; S.aturan = b.aturan; S.siswa = b.siswa || []; S.unit = b.unit || {};
-  S.kelas = b.kelas || { SMA: [], SMK: [] }; S.admin = !!b.admin; S.semester = b.semester || ''; S.tahunAjaran = b.tahunAjaran || '';
+  S.kelas = b.kelas || { SMA: [], SMK: [] }; S.admin = !!b.admin && S.peran === 'admin'; S.semester = b.semester || ''; S.tahunAjaran = b.tahunAjaran || '';
   S.byToken = {}; S.byId = {};
   S.siswa.forEach(s => { s.unit = s.unit || 'SMA'; s.id = s.id || s.unit + '-' + s.nis; S.byToken[s.token] = s; S.byId[s.id] = s; });
   if (b.waktuServer) S.skew = b.waktuServer - Date.now();
@@ -493,30 +550,33 @@ function perangkat() {
   const br = /Edg\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox\//.test(u) ? 'Firefox' : '';
   return os + (br ? ' · ' + br : '');
 }
-async function masuk(pin, nama, diam) {
-  S.pin = pin; S.petugas = nama;
+async function masuk(pin, nama, peran, diam) {
+  S.pin = pin; S.petugas = nama; pilihPeran(peran);
   try {
     const b = await api('bootstrap', { login: !diam, perangkat: perangkat() });
-    LS.set('aq_auth', { pin, nama, tanggal: wib(Date.now()).tanggal }); LS.set('aq_boot', b);
+    LS.set('aq_auth', { pin, nama, peran: S.peran, tanggal: wib(Date.now()).tanggal });
+    if (S.peran !== 'admin') LS.set('aq_boot', b);
+    lastAct = Date.now(); LS.set('aq_act', lastAct);
     pakaiBoot(b); setOnline(true);
     tampilkanApp();
   } catch (e) {
     const cache = LS.get('aq_boot', null);
-    if (diam && cache && String(e.message) !== 'PIN salah') { // offline: pakai data tersimpan
+    if (diam && cache && !e.code && S.peran === 'guru') { // offline: pakai data tersimpan (khusus guru)
       pakaiBoot(cache); setOnline(false); tampilkanApp(); toast('Offline — memakai data tersimpan');
     } else throw e;
   }
 }
 function tampilkanApp() {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
-  $('whoami').textContent = 'Petugas: ' + S.petugas;
-  $('hUser').textContent = '👤 ' + S.petugas;
+  const lbl = S.peran === 'admin' ? 'Admin' : 'Guru';
+  $('whoami').innerHTML = esc(S.petugas) + ` <span class="badge ${S.peran}">${lbl}</span>`;
+  $('hUser').innerHTML = '👤 ' + esc(S.petugas) + ` <span class="badge ${S.peran}">${lbl}</span>`;
   modeUI(); renderHist(); flush();
 }
-function logout(msg) {
-  if (S.pin && !msg) api('logout').catch(() => {});
-  stopCam(); LS.set('aq_auth', { nama: S.petugas || $('lgNama').value });
-  S.pin = ''; $('lgPin').value = '';
+function logout(msg, kirim) {
+  if (S.pin && (!msg || kirim)) api('logout').catch(() => {});
+  stopCam(); LS.set('aq_auth', { nama: S.petugas || $('lgNama').value, peran: S.peran });
+  S.pin = ''; S.admin = false; $('lgPin').value = ''; Object.assign(SV, { unit: '', tingkat: '', kelas: '', form: '', edit: '' }); gantiTab('scan');
   $('app').classList.add('hide'); $('login').classList.remove('hide');
   $('lgErr').textContent = msg || '';
 }
@@ -720,7 +780,7 @@ const ket = s => `${s.unit} ${s.kelas} · ${s.nis}`;
 const sortSiswa = (a, b) => (a.unit || '').localeCompare(b.unit || '') || urutKelas(a.kelas, b.kelas) || a.nama.localeCompare(b.nama);
 
 /* ---------- tab data siswa (bertingkat) ---------- */
-const SV = { unit: '', tingkat: '', kelas: '', form: '' };
+const SV = { unit: '', tingkat: '', kelas: '', form: '', edit: '' };
 function kelasSemua(u) {
   return [...new Set([...(S.kelas[u] || []), ...kelasUnit(u)])].sort(urutKelas);
 }
@@ -738,7 +798,7 @@ function tileHtml(onclick, judul, meta, list, extra) {
     <span class="meta">${meta}</span><span class="meta">Hadir hari ini: <b>${c.hadir}/${list.length}</b></span>
     <span class="bar"><i style="width:${pct}%"></i></span></button>`;
 }
-function bukaSV(unit, tingkat, kelas) { SV.unit = unit || ''; SV.tingkat = tingkat || ''; SV.kelas = kelas || ''; SV.form = ''; renderSiswa(); window.scrollTo(0, 0); }
+function bukaSV(unit, tingkat, kelas) { SV.unit = unit || ''; SV.tingkat = tingkat || ''; SV.kelas = kelas || ''; SV.form = ''; SV.edit = ''; renderSiswa(); window.scrollTo(0, 0); }
 function renderSiswa() {
   const { unit, tingkat, kelas } = SV;
   const cr = ['<a onclick="bukaSV()">Data Siswa</a>'];
@@ -790,9 +850,12 @@ function renderSiswa() {
         : `<button class="btn ghost" style="width:100%" onclick="SV.form='siswa';renderSiswa();$('fNis').focus()">➕ Tambah siswa ke ${esc(kelas)}</button>`) : '') +
       '<div class="list" style="margin-top:10px">' + (list.map((s, i) => {
         const st = statusSiswa(S.hari.map[s.id]);
-        return `<div class="it"><div class="n"><b>${i + 1}. ${esc(s.nama)}</b><br><small>NIS ${esc(s.nis)}</small></div>
-          <span class="chip" style="background:${st[1]}">${esc(st[0])}</span></div>`;
-      }).join('') || '<p class="muted">Belum ada siswa di kelas ini.</p>') + '</div>';
+        const aksi = S.admin ? `<button class="ibtn" title="Edit" onclick="bukaEdit('${esc(s.id)}')">✏️</button><button class="ibtn del" title="Hapus" onclick="hapusSiswa('${esc(s.id)}')">🗑</button>` : '';
+        const row = `<div class="it"><div class="n"><b>${i + 1}. ${esc(s.nama)}</b><br><small>NIS ${esc(s.nis)}</small></div>
+          <div class="acts"><span class="chip" style="background:${st[1]}">${esc(st[0])}</span>${aksi}</div></div>`;
+        return row + (S.admin && SV.edit === s.id ? formEdit(s) : '');
+      }).join('') || '<p class="muted">Belum ada siswa di kelas ini.</p>' +
+        (S.admin ? `<button class="btn danger block" style="margin-top:10px" id="btnHapusKelas" onclick="hapusKelas()">🗑 Hapus kelas ${esc(kelas)}</button>` : '')) + '</div>';
   }
   $('sBody').innerHTML = h;
 }
@@ -809,7 +872,7 @@ function formKelas() {
     <button class="btn" id="fKBtn">Simpan</button><button class="btn ghost" type="button" onclick="SV.form='';renderSiswa()">Batal</button></form>`;
 }
 async function muatUlang() {
-  const b = await api('bootstrap'); LS.set('aq_boot', b); pakaiBoot(b);
+  const b = await api('bootstrap'); if (S.peran !== 'admin') LS.set('aq_boot', b); pakaiBoot(b);
 }
 async function simpanKelas(e) {
   e.preventDefault(); const k = $('fKelas').value.trim(); if (!k) return false;
@@ -826,6 +889,68 @@ async function simpanSiswa(e) {
     $('fNis') && $('fNis').focus(); }
   catch (err) { toast('Gagal: ' + err.message); $('fBtn') && ($('fBtn').disabled = false); }
   return false;
+}
+/* ---------- edit / hapus siswa & kelas (admin) ---------- */
+function bukaEdit(id) { SV.edit = SV.edit === id ? '' : id; SV.form = ''; renderSiswa(); const el = $('eNama'); if (el) el.focus(); }
+function formEdit(s) {
+  const opsi = kelasSemua(s.unit).map(k => `<option ${k === s.kelas ? 'selected' : ''}>${esc(k)}</option>`).join('');
+  return `<form class="edit-form" onsubmit="return simpanEdit(event,'${esc(s.id)}')">
+    <b style="font-size:13px">✏️ Edit data siswa</b>
+    <input class="inp" id="eNama" value="${esc(s.nama)}" placeholder="Nama lengkap" required maxlength="80">
+    <div class="row2"><input class="inp" id="eNis" value="${esc(s.nis)}" placeholder="NIS" required maxlength="30">
+      <select class="inp" id="eKelas">${opsi}</select></div>
+    <small class="muted">Pindah kelas: pilih kelas tujuan. Kartu QR tetap sama, tidak perlu cetak ulang (kecuali nama/kelas di kartu ingin diperbarui).</small>
+    <div class="row2"><button class="btn" id="eBtn">Simpan</button><button class="btn ghost" type="button" onclick="SV.edit='';renderSiswa()">Batal</button></div>
+  </form>`;
+}
+async function simpanEdit(e, id) {
+  e.preventDefault();
+  const nama = $('eNama').value.trim(), nis = $('eNis').value.trim(), kelas = $('eKelas').value;
+  const s = S.byId[id];
+  if (s && s.nis !== nis && !confirm(`Ganti NIS ${s.nis} → ${nis}?\n\nRiwayat absensi ikut dipindah ke NIS baru.`)) return false;
+  $('eBtn').disabled = true;
+  try {
+    const j = await api('editSiswa', { id, nama, nis, kelas });
+    SV.edit = ''; await muatUlang(); await syncHari();
+    toast('✅ Data ' + j.siswa.nama + ' disimpan' + (s && s.kelas !== kelas ? ' (pindah ke ' + kelas + ')' : ''));
+    renderSiswa();
+  } catch (err) { toast('Gagal: ' + err.message); $('eBtn') && ($('eBtn').disabled = false); }
+  return false;
+}
+async function hapusSiswa(id) {
+  const s = S.byId[id]; if (!s) return;
+  if (!confirm(`Hapus ${s.nama} (${s.unit} ${s.kelas}, NIS ${s.nis})?\n\n• Kartu QR-nya tidak bisa dipakai scan lagi.\n• Riwayat absensinya TETAP tersimpan di rekap.\n• Data dipindah ke sheet "Siswa Keluar".`)) return;
+  try {
+    await api('hapusSiswa', { id });
+    SV.edit = ''; await muatUlang();
+    toast('🗑 ' + s.nama + ' dihapus'); renderSiswa();
+  } catch (err) { toast('Gagal: ' + err.message); }
+}
+async function hapusKelas() {
+  const { unit, tingkat, kelas } = SV;
+  if (!confirm(`Hapus kelas ${unit} ${kelas}?\n\nKelas ini sudah tidak punya siswa.`)) return;
+  $('btnHapusKelas').disabled = true;
+  try {
+    await api('hapusKelas', { unit, kelas });
+    await muatUlang(); toast('Kelas ' + kelas + ' dihapus'); bukaSV(unit, tingkat);
+  } catch (err) { toast('Gagal: ' + err.message); $('btnHapusKelas') && ($('btnHapusKelas').disabled = false); }
+}
+async function gantiPin() {
+  const jenis = $('pJenis').value, baru = $('pBaru').value.trim(), ulang = $('pUlang').value.trim();
+  const info = $('pInfo');
+  if (!/^\d{6,12}$/.test(baru)) { toast('PIN harus 6–12 angka'); return; }
+  if (baru !== ulang) { toast('Ulangi PIN tidak sama'); return; }
+  const nama = jenis === 'guru' ? 'PIN Guru' : 'PIN Admin';
+  if (!confirm(`Ganti ${nama}?` + (jenis === 'guru' ? '\n\nSemua guru yang sedang masuk harus login ulang dengan PIN baru.' : '\n\nIngat baik-baik PIN Admin yang baru.'))) return;
+  $('pBtn').disabled = true;
+  try {
+    await api('gantiPin', { jenis, pinBaru: baru });
+    if (jenis === 'admin') { S.pin = baru; const a = LS.get('aq_auth', {}); a.pin = baru; LS.set('aq_auth', a); }
+    $('pBaru').value = ''; $('pUlang').value = '';
+    toast('✅ ' + nama + ' berhasil diganti');
+    info.textContent = '✅ ' + nama + ' sudah diganti. ' + (jenis === 'guru' ? 'Bagikan PIN baru ke para guru.' : '');
+  } catch (err) { toast('Gagal: ' + err.message); }
+  $('pBtn').disabled = false;
 }
 async function massal(jenis) {
   const { unit, kelas } = SV;
@@ -1075,8 +1200,8 @@ $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!API || API.indexOf('http') !== 0) { $('lgErr').textContent = 'API_URL belum diisi di config.js'; return; }
   $('lgBtn').disabled = true; $('lgErr').textContent = '';
-  try { await masuk($('lgPin').value.trim(), $('lgNama').value.trim()); }
-  catch (err) { $('lgErr').textContent = err.message === 'PIN salah' ? 'PIN salah.' : 'Gagal terhubung: ' + err.message; }
+  try { await masuk($('lgPin').value.trim(), $('lgNama').value.trim(), S.peran); }
+  catch (err) { $('lgErr').textContent = err.code ? err.message : 'Gagal terhubung: ' + err.message; }
   $('lgBtn').disabled = false;
 });
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; LS.set('aq_mode', S.mode); modeUI(); });
@@ -1096,7 +1221,8 @@ $('manualForm').addEventListener('submit', e => {
 });
 $('hKelas').onchange = renderHari; $('hCari').oninput = renderHari; $('hRefresh').onclick = syncHari;
 $('iKelas').onchange = isiSiswaIzin;
-$('aLingkup').onchange = lingkupUI; $('aSemBtn').onclick = simpanSemester; $('aResetBtn').onclick = resetData;
+$('aLingkup').onchange = lingkupUI; $('aSemBtn').onclick = simpanSemester; $('aResetBtn').onclick = resetData; $('pBtn').onclick = gantiPin;
+document.querySelectorAll('#lgPeran button').forEach(b => b.onclick = () => { pilihPeran(b.dataset.p); $('lgErr').textContent = ''; });
 let jenisIzin = 'Izin';
 document.querySelectorAll('#iJenis button').forEach(b => b.onclick = () => {
   jenisIzin = b.dataset.j; document.querySelectorAll('#iJenis button').forEach(x => x.classList.toggle('on', x === b));
@@ -1112,7 +1238,7 @@ $('izinForm').addEventListener('submit', async e => {
 });
 $('rBtn').onclick = tampilRekap; $('rCsv').onclick = unduhCsv;
 document.querySelectorAll('#rMode button').forEach(b => b.onclick = () => gantiModeRekap(b.dataset.m));
-$('logout').onclick = $('hLogout').onclick = () => { if (confirm('Keluar dari akun petugas ini?')) logout(); };
+$('logout').onclick = $('hLogout').onclick = () => { if (confirm('Keluar dari aplikasi?')) logout(); };
 window.addEventListener('online', flush);
 
 function tick() { const w = wib(nowMs()); $('hJam').textContent = w.jam;
@@ -1128,9 +1254,12 @@ setInterval(syncHari, 60000);
   const bootLama = LS.get('aq_boot', null);
   if (bootLama && bootLama.sekolah) $('lgSekolah').textContent = bootLama.sekolah;
   if (a && a.nama) $('lgNama').value = a.nama;
-  // login hanya diingat sampai pergantian hari; setelah itu wajib PIN lagi
-  if (a && API && a.tanggal === wib(Date.now()).tanggal) masuk(a.pin, a.nama, true).catch(e => $('lgErr').textContent = e.message);
-  else if (a) { LS.set('aq_auth', { nama: a.nama }); }
+  pilihPeran(a && a.peran ? a.peran : 'guru');
+  // login guru diingat sampai pergantian hari; admin hanya 30 menit sejak terakhir dipakai
+  const adminMasihAktif = a && a.peran === 'admin' && Date.now() - Number(LS.get('aq_act', 0)) < ADMIN_IDLE;
+  if (a && a.pin && !a.peran) { LS.set('aq_auth', { nama: a.nama }); $('lgErr').textContent = 'Aplikasi diperbarui: pilih Guru atau Admin, lalu masuk lagi.'; }
+  else if (a && a.pin && API && a.tanggal === wib(Date.now()).tanggal && (a.peran === 'guru' || adminMasihAktif)) masuk(a.pin, a.nama, a.peran, true).catch(e => $('lgErr').textContent = e.message);
+  else if (a) { LS.set('aq_auth', { nama: a.nama, peran: a.peran }); }
 })();
 </script>
 </body>

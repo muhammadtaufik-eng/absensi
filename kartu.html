@@ -55,7 +55,7 @@
     <select id="kelas" disabled><option value="">Semua kelas</option></select>
     <input id="cari" placeholder="Filter nama/NIS (opsional)" disabled>
     <button id="cetak" class="ghost" disabled>🖨 Cetak</button>
-    <div id="info">Masukkan PIN admin lalu tekan "Muat data". Cetak di kertas A4, skala 100%, tanpa margin tambahan.</div>
+    <div id="info">🔑 Halaman ini <b>khusus Admin</b>. Masukkan PIN Admin lalu tekan "Muat data". Cetak di kertas A4, skala 100%, tanpa margin tambahan.</div>
   </div>
   <div id="pages"></div>
 
@@ -70,14 +70,19 @@ async function muat() {
   $('info').textContent = 'Memuat…';
   try {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'siswa', pin: $('pin').value.trim() }) });
+      body: JSON.stringify({ action: 'siswa', pin: $('pin').value.trim(), peran: 'admin', perangkatId: perangkatId() }) });
     const j = await r.json();
-    if (!j.ok) throw new Error(j.error);
+    if (!j.ok) throw new Error(j.code === 'PIN' ? 'PIN Admin salah. Halaman cetak kartu khusus Admin — guru tidak bisa membukanya.' : j.error);
     DATA = j;
     DATA.siswa.forEach(s => { s.unit = s.unit || 'SMA'; });
     ['unit', 'kelas', 'cari', 'cetak'].forEach(id => $(id).disabled = false);
     isiKelas(); render();
-  } catch (e) { $('info').textContent = 'Gagal: ' + e.message; }
+  } catch (e) { $('info').textContent = '⛔ ' + e.message; $('pages').innerHTML = ''; }
+}
+function perangkatId() {
+  let d = ''; try { d = JSON.parse(localStorage.getItem('aq_dev') || '""'); } catch (e) {}
+  if (!d) { d = 'D' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); try { localStorage.setItem('aq_dev', JSON.stringify(d)); } catch (e) {} }
+  return d;
 }
 
 function isiKelas() {
@@ -117,6 +122,13 @@ $('muat').onclick = muat;
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') muat(); });
 $('unit').onchange = () => { isiKelas(); render(); }; $('kelas').onchange = render; $('cari').oninput = render;
 $('cetak').onclick = () => window.print();
+// sudah masuk sebagai Admin di website (≤30 menit lalu)? langsung muat
+(function () {
+  try {
+    const a = JSON.parse(localStorage.getItem('aq_auth') || 'null'), act = Number(JSON.parse(localStorage.getItem('aq_act') || '0'));
+    if (a && a.peran === 'admin' && a.pin && Date.now() - act < 30 * 60 * 1000) { $('pin').value = a.pin; muat(); }
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
