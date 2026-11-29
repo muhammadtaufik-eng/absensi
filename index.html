@@ -261,10 +261,16 @@
       </div>
 
       <div class="card">
-        <h3>Input manual (kartu hilang/rusak)</h3>
-        <form class="row" id="manualForm">
+        <h3>Input manual (kartu hilang / lupa absen)</h3>
+        <form id="manualForm">
           <input class="inp" id="manualInp" list="dlSiswa" placeholder="Ketik NIS atau nama siswa…" autocomplete="off">
-          <button class="btn" type="submit">Absen</button>
+          <div class="row" style="margin-top:8px">
+            <input class="inp" type="date" id="mTgl" style="flex:1.3" title="Tanggal">
+            <input class="inp" type="time" id="mJam" style="flex:1" title="Jam (kosong = sekarang)">
+            <select class="inp" id="mJenis" style="flex:1"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select>
+          </div>
+          <button class="btn block" type="submit" id="mBtn" style="margin-top:8px">Absen</button>
+          <p class="muted" style="margin:6px 0 0">Jam kosong = jam sekarang. Ganti tanggal untuk mengisi absen hari yang terlewat. Tercatat di Log sebagai input manual.</p>
         </form>
         <datalist id="dlSiswa"></datalist>
       </div>
@@ -520,7 +526,7 @@ function pakaiBoot(b) {
   if (b.hari) setHari(b.hari);
   S.petugasHari = b.petugas || [];
   const tg = wib(nowMs()).tanggal;
-  $('iTanggal').value = tg; $('rTanggal').value = tg; $('rBulan').value = tg.slice(0, 7); isiSemester();
+  $('iTanggal').value = tg; $('rTanggal').value = tg; $('mTgl').value = $('mTgl').value || tg; $('mTgl').max = tg; $('rBulan').value = tg.slice(0, 7); isiSemester();
   $('hSekolah').textContent = S.sekolah;
   $('dlSiswa').innerHTML = S.siswa.map(s => `<option value="${esc(s.id)} - ${esc(s.nama)} (${esc(s.kelas)})">`).join('');
   isiKelas();
@@ -838,6 +844,10 @@ function renderSiswa() {
         <div class="stat"><b style="color:#7c3aed">${c.ket}</b><span>Izin/Sakit</span></div>
         <div class="stat"><b style="color:#2563eb">${c.pulang}</b><span>Sudah pulang</span></div>
         <div class="stat"><b>${list.length}</b><span>Total siswa</span></div></div>
+      <div class="row" style="margin-bottom:8px">
+        <input class="inp" type="date" id="kTgl" value="${esc(SV.tgl || S.hari.tanggal || '')}" max="${esc(S.hari.tanggal || '')}" onchange="SV.tgl=this.value" style="flex:1.3" title="Tanggal">
+        <input class="inp" type="time" id="kJam" value="${esc(SV.jam || '')}" onchange="SV.jam=this.value" style="flex:1" title="Jam (kosong = sekarang)">
+      </div>
       <div class="actions">
         <button class="btn green" id="btnHadirSemua" onclick="massal('MASUK')" ${list.length ? '' : 'disabled'}>✅ Hadir semua</button>
         <button class="btn blue" id="btnPulangSemua" onclick="massal('PULANG')" ${list.length ? '' : 'disabled'}>🏠 Pulang semua</button>
@@ -954,11 +964,15 @@ async function gantiPin() {
 }
 async function massal(jenis) {
   const { unit, kelas } = SV;
-  const teks = jenis === 'MASUK' ? `Catat HADIR TEPAT WAKTU untuk semua siswa ${unit} ${kelas} yang belum absen?` : `Catat PULANG sekarang untuk semua siswa ${unit} ${kelas} yang sudah masuk?`;
+  const tanggal = $('kTgl').value || S.hari.tanggal, jam = $('kJam').value;
+  const hariIni = tanggal === S.hari.tanggal;
+  if (!hariIni && !jam) { toast('Untuk tanggal yang sudah lewat, isi jamnya dulu'); $('kJam').focus(); return; }
+  const kapan = (hariIni ? 'hari ini' : 'tanggal ' + tanggal) + (jam ? ' jam ' + jam : ' (jam sekarang)');
+  const teks = jenis === 'MASUK' ? `Catat HADIR TEPAT WAKTU untuk semua siswa ${unit} ${kelas} yang belum absen, ${kapan}?` : `Catat PULANG untuk semua siswa ${unit} ${kelas} yang sudah masuk, ${kapan}?`;
   if (!confirm(teks)) return;
   ['btnHadirSemua', 'btnPulangSemua'].forEach(id => $(id).disabled = true);
   try {
-    const j = await api('kelasMassal', { unit, kelas, jenis });
+    const j = await api('kelasMassal', { unit, kelas, jenis, tanggal, jam });
     if (j.tanggal === S.hari.tanggal) j.diisi.forEach(id => terapkan(S.hari.map, id, { jenis, jam: j.jam, hasil: jenis === 'MASUK' ? 'TEPAT_WAKTU' : 'PULANG' }));
     const lewat = jenis === 'MASUK' ? [j.sudah ? j.sudah + ' sudah absen' : '', j.izin ? j.izin + ' izin/sakit' : ''] : [j.sudah ? j.sudah + ' sudah pulang' : '', j.belumMasuk ? j.belumMasuk + ' belum/tidak masuk' : ''];
     const ket = lewat.filter(Boolean).join(', ');
@@ -1058,7 +1072,9 @@ const KAT = {
 function isiSemester() {
   const w = wib(nowMs()); const y = +w.tanggal.slice(0, 4), m = +w.tanggal.slice(5, 7);
   let ay = m >= 7 ? y : y - 1, ganjil = m >= 7; const opt = [];
-  for (let i = 0; i < 6; i++) {
+  const MULAI = '2026-07-01'; // semester pertama aplikasi dipakai (semester sebelumnya tidak ditampilkan)
+  for (let i = 0; i < 12; i++) {
+    if ((ganjil ? `${ay}-07-01` : `${ay + 1}-01-01`) < MULAI) break;
     if (ganjil) opt.push([`${ay}-07-01|${ay}-12-31`, `Ganjil ${ay}/${ay + 1} (Jul–Des ${ay})`]);
     else opt.push([`${ay + 1}-01-01|${ay + 1}-06-30`, `Genap ${ay}/${ay + 1} (Jan–Jun ${ay + 1})`]);
     if (ganjil) { ganjil = false; ay -= 1; } else ganjil = true;
@@ -1217,7 +1233,16 @@ $('manualForm').addEventListener('submit', e => {
   if (!s && samaNis.length > 1) { toast('NIS ' + kode + ' ada di SMA & SMK. Pilih dari daftar.'); return; }
   if (!s) { const m = S.siswa.filter(x => x.nama.toLowerCase().includes(v.toLowerCase())); if (m.length === 1) s = m[0]; }
   if (!s) { toast('Siswa tidak ditemukan. Pilih dari daftar.'); return; }
-  proses(s.token); $('manualInp').value = '';
+  const tanggal = $('mTgl').value || S.hari.tanggal, jam = $('mJam').value, jenis = $('mJenis').value;
+  if (tanggal === S.hari.tanggal && !jam && !S.online) { const m = S.mode; S.mode = jenis; proses(s.token); S.mode = m; $('manualInp').value = ''; return; }
+  if (tanggal !== S.hari.tanggal && !jam) { toast('Untuk tanggal yang sudah lewat, isi jamnya dulu'); $('mJam').focus(); return; }
+  $('mBtn').disabled = true;
+  api('absenManual', { id: s.id, tanggal, jam, jenis }).then(j => {
+    if (j.tanggal === S.hari.tanggal) terapkan(S.hari.map, j.id, { jenis: j.jenis, jam: j.jam, hasil: j.hasil });
+    const lbl = j.jenis === 'PULANG' ? 'Pulang' : (j.hasil === 'TERLAMBAT' ? 'Masuk · Terlambat' : 'Masuk · Tepat waktu');
+    toast(`✅ ${j.nama} — ${lbl} (${j.tanggal} ${j.jam.slice(0, 5)})`); bunyi(j.hasil); renderCounter();
+    $('manualInp').value = ''; $('mJam').value = '';
+  }).catch(err => { toast('Gagal: ' + err.message); bunyi('TIDAK_DIKENAL'); }).finally(() => { $('mBtn').disabled = false; });
 });
 $('hKelas').onchange = renderHari; $('hCari').oninput = renderHari; $('hRefresh').onclick = syncHari;
 $('iKelas').onchange = isiSiswaIzin;
