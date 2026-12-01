@@ -1386,7 +1386,9 @@ function renderSholatKelas() {
   const inputs = `<div class="row" style="margin-bottom:8px">
       <input class="inp" type="date" id="kTgl" value="${esc(tgl)}" max="${esc(S.hari.tanggal || '')}" onchange="SV.tgl=this.value;SV.sdata=null;renderSiswa()" style="flex:1.3" title="Tanggal">
       <input class="inp" type="time" id="kJam" value="${esc(SV.jam || '')}" onchange="SV.jam=this.value" style="flex:1" title="Jam (kosong = sekarang / jam mulai sesi)"></div>`;
-  if (!SV.sdata || SV.sdata.key !== key) { if (!SV.sload) muatSholatKelas(key, tgl); return inputs + '<p class="muted">Memuat data sholat…</p>'; }
+  const lokal = tgl === S.hari.tanggal && S.sholat.tanggal === tgl;
+  if (lokal) SV.sdata = statusLokal(tgl, unit, kelas, key);
+  else if (!SV.sdata || SV.sdata.key !== key) { if (!SV.sload) muatSholatKelas(key, tgl); return inputs + '<p class="muted">Memuat data sholat…</p>'; }
   const d = SV.sdata;
   if (d.err) return inputs + `<p class="err">Gagal memuat: ${esc(d.err)}</p><button class="btn ghost" onclick="SV.sdata=null;renderSiswa()">Coba lagi</button>`;
   if (!d.sesi.length) return inputs + '<p class="muted">Tidak ada sesi sholat pada hari ini.</p>';
@@ -1419,6 +1421,36 @@ function renderSholatKelas() {
       return `<div class="it"><div class="n"><b>${i + 1}. ${esc(s.nama)}</b><br><small>NIS ${esc(s.nis)}</small></div><div class="schips">${chips}</div></div>` + act;
     }).join('') + '</div>';
 }
+/** Status sholat hari ini dihitung langsung di HP (sama dengan aturan server) — tanpa menunggu internet. */
+function statusLokal(tgl, unit, kelas, key) {
+  const dow = dowTanggal(tgl), sesi = sesiHari(dow), now = wib(nowMs()), tNow = toMinJ(now.jam);
+  const jalan = {};
+  Object.keys(S.sholat.map).forEach(k => { const [ss, id] = k.split('|'); jalan[ss + '|' + id.split('-')[0]] = true; });
+  const map = {};
+  S.siswa.filter(s => s.unit === unit && s.kelas === kelas).forEach(s => {
+    const h = S.hari.map[s.id] || {}, out = {};
+    sesi.forEach(x => {
+      const r = S.sholat.map[x.kode + '|' + s.id];
+      if (r) { out[x.kode] = { st: r.status === 'Udzur' ? 'U' : 'H', jam: r.jam }; return; }
+      const lb = liburUntuk(s, tgl, x.kode);
+      if (lb) { out[x.kode] = { st: '-', ket: (lb.sesi.length ? 'Tidak dilaksanakan: ' : 'Libur: ') + lb.ket }; return; }
+      const ket = h.ket || '';
+      if (/^(Izin|Sakit|Dispensasi)/.test(ket)) { out[x.kode] = { st: '-', ket: ket.split(':')[0] }; return; }
+      const pa = ket.match(/^Pulang awal (\d{2}:\d{2})/);
+      if (pa && toMinJ(pa[1]) <= toMinJ(x.mulai)) { out[x.kode] = { st: '-', ket: 'Pulang awal ' + pa[1] }; return; }
+      const berjalan = tNow <= toMinJ(x.selesai);
+      if (tNow < toMinJ(x.mulai)) { out[x.kode] = { st: '-', ket: 'Belum waktunya' }; return; }
+      if (!h.jamMasuk) { out[x.kode] = berjalan ? { st: 'B', ket: 'Belum absen masuk' } : { st: '-', ket: 'Tidak hadir sekolah' }; return; }
+      if (toMinJ(h.jamMasuk) > toMinJ(x.selesai)) { out[x.kode] = { st: '-', ket: 'Datang setelah sesi' }; return; }
+      if (h.jamPulang && toMinJ(h.jamPulang) <= toMinJ(x.mulai)) { out[x.kode] = { st: '-', ket: 'Sudah pulang' }; return; }
+      if (berjalan) { out[x.kode] = { st: 'B' }; return; }
+      if (!jalan[x.kode + '|' + s.unit]) { out[x.kode] = { st: '-', ket: 'Sesi tidak diabsen' }; return; }
+      out[x.kode] = { st: 'T' };
+    });
+    map[s.id] = out;
+  });
+  return { key, sesi, map, lokal: true };
+}
 async function muatSholatKelas(key, tgl) {
   SV.sload = true;
   try { const j = await api('sholatHari', { unit: SV.unit, kelas: SV.kelas, tanggal: tgl });
@@ -1442,7 +1474,7 @@ async function sholatMassalKelas() {
   $('btnSholatSemua').disabled = true;
   try {
     const j = await api('sholatMassal', { unit, kelas, sesi, tanggal, jam: SV.jam || '' });
-    if (j.tanggal === S.sholat.tanggal) j.diisi.forEach(id => S.sholat.map[sesi + '|' + id] = { jam: '', status: 'Hadir' });
+    if (j.tanggal === S.sholat.tanggal) j.diisi.forEach(id => S.sholat.map[sesi + '|' + id] = { jam: (SV.jam ? SV.jam + ':00' : wib(nowMs()).jam), status: 'Hadir' });
     toast(`🕌 ${j.sesiNama}: ${j.diisi.length} siswa dicatat hadir` + (j.sudah || j.dilewati ? ` · ${j.sudah} sudah tercatat, ${j.dilewati} dilewati` : '')); bunyi('SHOLAT');
   } catch (e) { toast('Gagal: ' + e.message); }
   SV.sdata = null; renderSiswa(); renderCounter();
