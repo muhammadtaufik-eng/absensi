@@ -87,6 +87,20 @@
   .c-PULANG_AWAL{background:#0e7490!important}
   .c-SUDAH_MASUK,.c-SUDAH_PULANG{background:#475569!important}
   .c-TIDAK_DIKENAL{background:var(--red)!important}
+  .c-SHOLAT{background:#0d9488!important}
+  .c-SUDAH_SHOLAT{background:#475569!important}
+  .c-BUKAN_WAKTU_SHOLAT{background:#b45309!important}
+  .sesibar{display:flex;align-items:center;gap:8px;margin-top:10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:8px 10px;font-size:13.5px}
+  .sesibar select{flex:1;border:0;background:transparent;font-weight:700;color:#065f46}
+  .schips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .schip{border:0;border-radius:8px;padding:4px 7px;font-size:11.5px;font-weight:800;color:#fff;cursor:pointer;line-height:1.1;text-align:center;min-width:46px}
+  .schip small{display:block;font-weight:600;font-size:10px;opacity:.9}
+  .sact{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px;padding:8px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;font-size:13px;align-items:center}
+  .lib{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .lib:last-child{border-bottom:0}
+  .daychk{display:flex;gap:4px;flex-wrap:wrap}
+  .daychk label{margin:0;display:flex;align-items:center;gap:3px;font-weight:600;color:var(--ink);font-size:12.5px;background:#f1f5f9;border-radius:8px;padding:4px 7px}
+  .bina{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;margin-bottom:12px}
 
   .row{display:flex;gap:8px;align-items:center}
   .row .inp{flex:1}
@@ -227,15 +241,29 @@
     <!-- TAB SCAN -->
     <div id="tab-scan">
       <div class="card">
-        <div class="seg" id="modeSeg">
-          <button data-mode="AUTO" class="on">Otomatis</button>
-          <button data-mode="MASUK">Masuk</button>
-          <button data-mode="PULANG">Pulang</button>
+        <div class="seg hide" id="lokSeg" style="margin-bottom:8px">
+          <button data-l="GERBANG" class="on">🚪 Gerbang</button>
+          <button data-l="MUSHOLA">🕌 Mushola</button>
         </div>
-        <div class="counter">
-          <div><b id="cMasuk">0</b><span>Sudah masuk</span></div>
-          <div><b id="cPulang">0</b><span>Sudah pulang</span></div>
-          <div><b id="cTotal">0</b><span>Total siswa</span></div>
+        <div id="gerbangBox">
+          <div class="seg" id="modeSeg">
+            <button data-mode="AUTO" class="on">Otomatis</button>
+            <button data-mode="MASUK">Masuk</button>
+            <button data-mode="PULANG">Pulang</button>
+          </div>
+          <div class="counter">
+            <div><b id="cMasuk">0</b><span>Sudah masuk</span></div>
+            <div><b id="cPulang">0</b><span>Sudah pulang</span></div>
+            <div><b id="cTotal">0</b><span>Total siswa</span></div>
+          </div>
+        </div>
+        <div id="musholaBox" class="hide">
+          <div class="sesibar">🕌 Sesi: <select id="sesiSel"></select></div>
+          <div class="counter">
+            <div><b id="cSholat">0</b><span>Sudah sholat</span></div>
+            <div><b id="cUdzur">0</b><span>Udzur</span></div>
+            <div><b id="cHadirSek">0</b><span>Hadir sekolah</span></div>
+          </div>
         </div>
       </div>
 
@@ -267,10 +295,14 @@
           <div class="row" style="margin-top:8px">
             <input class="inp" type="date" id="mTgl" style="flex:1.3" title="Tanggal">
             <input class="inp" type="time" id="mJam" style="flex:1" title="Jam (kosong = sekarang)">
-            <select class="inp" id="mJenis" style="flex:1"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select>
+            <select class="inp" id="mJenis" style="flex:1"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option><option value="SHOLAT" class="optSholat">Sholat</option></select>
+          </div>
+          <div class="row hide" id="mSholatRow" style="margin-top:8px">
+            <select class="inp" id="mSesi"></select>
+            <select class="inp" id="mStatus"><option value="Hadir">Hadir</option><option value="Udzur">Udzur</option><option value="Hapus">Hapus data sholat</option></select>
           </div>
           <button class="btn block" type="submit" id="mBtn" style="margin-top:8px">Absen</button>
-          <p class="muted" style="margin:6px 0 0">Jam kosong = jam sekarang. Ganti tanggal untuk mengisi absen hari yang terlewat. Tercatat di Log sebagai input manual.</p>
+          <p class="muted" style="margin:6px 0 0" id="mInfo">Jam kosong = jam sekarang. Ganti tanggal untuk mengisi absen hari yang terlewat. Tercatat di Log sebagai input manual.</p>
         </form>
         <datalist id="dlSiswa"></datalist>
       </div>
@@ -321,7 +353,13 @@
           <button type="button" data-j="Izin" class="on">Izin</button>
           <button type="button" data-j="Sakit">Sakit</button>
           <button type="button" data-j="Dispensasi">Dispensasi</button>
+          <button type="button" data-j="PulangAwal">Pulang awal</button>
           <button type="button" data-j="Hapus">Hapus keterangan</button>
+        </div>
+        <div id="iJamWrap" class="hide">
+          <label>Jam pulang</label>
+          <input class="inp" type="time" id="iJam">
+          <p class="muted" style="margin:4px 0 0">Sesi sholat setelah jam ini tidak dihitung untuk siswa tersebut.</p>
         </div>
         <label>Tanggal</label>
         <input class="inp" type="date" id="iTanggal" required>
@@ -335,6 +373,10 @@
     <!-- TAB REKAP -->
     <div id="tab-rekap" class="hide">
       <div class="card">
+        <div class="seg hide" id="rJenis" style="margin-bottom:8px">
+          <button data-j="hadir" class="on">📋 Kehadiran</button>
+          <button data-j="sholat">🕌 Sholat</button>
+        </div>
         <div class="seg" id="rMode" style="margin-bottom:10px">
           <button data-m="harian" class="on">Harian</button>
           <button data-m="bulanan">Bulanan</button>
@@ -353,6 +395,20 @@
         <p class="muted" id="rInfo"></p>
       </div>
       <div class="card scrollx" id="rWrap"><p class="muted">Pilih jenis rekap & kelas, lalu tekan Tampilkan.</p></div>
+      <div class="card" id="liburCard">
+        <h3>📅 Kalender libur</h3>
+        <div id="lbList"><p class="muted">Belum ada libur tercatat.</p></div>
+        <form id="lbForm" class="hide" style="margin-top:10px">
+          <div class="row"><input class="inp" type="date" id="lbDari" required title="Dari"><span class="muted">s.d.</span><input class="inp" type="date" id="lbSampai" title="Sampai"></div>
+          <input class="inp" id="lbKet" placeholder="Keterangan, mis. Libur semester ganjil" maxlength="80" style="margin-top:8px" required>
+          <label>Berlaku untuk</label>
+          <select class="inp" id="lbBerlaku"></select>
+          <label>Yang diliburkan</label>
+          <div class="daychk" id="lbSesi"><label><input type="radio" name="lbJenis" value="" checked> Seharian (absen & sholat)</label><label><input type="radio" name="lbJenis" value="sesi"> Hanya sesi sholat:</label></div>
+          <button class="btn block" id="lbBtn" type="submit">Tambah ke kalender</button>
+        </form>
+        <p class="muted" id="lbInfo" style="margin:8px 0 0">Tanggal libur tidak dihitung alpa / tidak sholat. Scan tetap bisa dilakukan.</p>
+      </div>
       <div class="card hide" id="adminCard">
         <h3>⚙️ Pengaturan admin</h3>
         <label class="muted">Semester & tahun ajaran (tampil di aplikasi & rekap)</label>
@@ -360,6 +416,18 @@
           <select class="inp" id="aSem"><option>Ganjil</option><option>Genap</option></select>
           <input class="inp" id="aTA" placeholder="2026/2027" inputmode="numeric" maxlength="9">
           <button class="btn" id="aSemBtn" type="button">Simpan</button>
+        </div>
+        <div class="admin-sec" id="jsSec">
+          <h3>🕌 Jadwal sholat & aturan</h3>
+          <label class="chk"><input type="checkbox" id="jsAktif"> Fitur absen sholat aktif</label>
+          <div id="jsList"></div>
+          <div class="mini-form">
+            <label style="flex:1;margin:0">Perlu dibina bila tidak sholat ≥ <input class="inp" id="jsBina" type="number" min="1" max="30" style="width:70px;display:inline-block;padding:6px"> kali/minggu</label>
+          </div>
+          <div class="mini-form">
+            <label style="flex:1;margin:0">Guru boleh isi absen susulan sampai <input class="inp" id="jsSusulan" type="number" min="0" max="365" style="width:70px;display:inline-block;padding:6px"> hari ke belakang (0 = tanpa batas)</label>
+          </div>
+          <button class="btn block" id="jsBtn" type="button">Simpan jadwal & aturan</button>
         </div>
         <div class="admin-sec">
           <h3>🖨 Kartu QR</h3>
@@ -394,7 +462,7 @@
             <label class="chk"><input type="radio" name="aJenisSemua" value="absen" checked> Hanya data absensi (data siswa & kartu QR tetap)</label>
             <label class="chk"><input type="radio" name="aJenisSemua" value="siswa"> Absensi + seluruh data siswa (untuk tahun ajaran baru; daftar kelas tetap)</label>
           </div>
-          <label class="chk"><input type="checkbox" id="aArsip" checked> Simpan salinan absensi ke sheet "Arsip Absensi" sebelum dihapus</label>
+          <label class="chk"><input type="checkbox" id="aArsip" checked> Simpan salinan ke sheet "Arsip Absensi" & "Arsip Sholat" sebelum dihapus</label>
           <label>Ketik <b>HAPUS</b> untuk konfirmasi</label>
           <input class="inp" id="aKonf" placeholder="HAPUS" autocomplete="off">
           <button class="btn danger block" id="aResetBtn" type="button">Reset data</button>
@@ -436,6 +504,8 @@ const S = {
   hari: { tanggal: '', map: {} }, skew: 0, mode: LS.get('aq_mode', 'AUTO'),
   history: LS.get('aq_hist', []), queue: LS.get('aq_queue', []), online: true, sending: false,
   tab: 'scan', camOn: false, camWanted: false,
+  sholatCfg: { aktif: false, sesi: [], binaMin: 3 }, libur: [], batasSusulan: 0, sholat: { tanggal: '', map: {} },
+  lokasi: LS.get('aq_lok', 'GERBANG'), sesiPilih: '',
 };
 
 /* ---------- waktu WIB ---------- */
@@ -472,9 +542,11 @@ const LABEL = {
   PULANG: ['🏠', 'Pulang'], PULANG_AWAL: ['🏠', 'Pulang lebih awal'],
   SUDAH_MASUK: ['⚠️', 'Sudah absen masuk'], SUDAH_PULANG: ['⚠️', 'Sudah absen pulang'],
   TIDAK_DIKENAL: ['❌', 'QR tidak dikenal'],
+  SHOLAT: ['🕌', 'Sholat {s} ✓'], SUDAH_SHOLAT: ['⚠️', 'Sudah absen sholat {s}'], BUKAN_WAKTU_SHOLAT: ['🕐', 'Bukan waktu sholat — pilih sesi di atas'],
 };
 const WARNA = { TEPAT_WAKTU: '#16a34a', TERLAMBAT: '#d97706', PULANG: '#2563eb', PULANG_AWAL: '#0e7490',
-  SUDAH_MASUK: '#475569', SUDAH_PULANG: '#475569', TIDAK_DIKENAL: '#dc2626', DIBATALKAN: '#94a3b8' };
+  SUDAH_MASUK: '#475569', SUDAH_PULANG: '#475569', TIDAK_DIKENAL: '#dc2626', DIBATALKAN: '#94a3b8',
+  SHOLAT: '#0d9488', SUDAH_SHOLAT: '#475569', BUKAN_WAKTU_SHOLAT: '#b45309' };
 
 /* ---------- API ---------- */
 function perangkatId() {
@@ -524,12 +596,15 @@ function pakaiBoot(b) {
   S.siswa.forEach(s => { s.unit = s.unit || 'SMA'; s.id = s.id || s.unit + '-' + s.nis; S.byToken[s.token] = s; S.byId[s.id] = s; });
   if (b.waktuServer) S.skew = b.waktuServer - Date.now();
   if (b.hari) setHari(b.hari);
+  S.sholatCfg = b.sholat || { aktif: false, sesi: [], binaMin: 3 }; S.libur = b.libur || []; S.batasSusulan = b.batasSusulan || 0;
+  if (b.sholatRec) setSholat(b.sholatRec);
   S.petugasHari = b.petugas || [];
   const tg = wib(nowMs()).tanggal;
   $('iTanggal').value = tg; $('rTanggal').value = tg; $('mTgl').value = $('mTgl').value || tg; $('mTgl').max = tg; $('rBulan').value = tg.slice(0, 7); isiSemester();
   $('hSekolah').textContent = S.sekolah;
   $('dlSiswa').innerHTML = S.siswa.map(s => `<option value="${esc(s.id)} - ${esc(s.nama)} (${esc(s.kelas)})">`).join('');
   isiKelas();
+  sholatUI(); renderLibur();
   renderCounter();
   isiAdmin();
   if (S.tab === 'siswa') renderSiswa();
@@ -582,7 +657,7 @@ function tampilkanApp() {
 function logout(msg, kirim) {
   if (S.pin && (!msg || kirim)) api('logout').catch(() => {});
   stopCam(); LS.set('aq_auth', { nama: S.petugas || $('lgNama').value, peran: S.peran });
-  S.pin = ''; S.admin = false; $('lgPin').value = ''; Object.assign(SV, { unit: '', tingkat: '', kelas: '', form: '', edit: '' }); gantiTab('scan');
+  S.pin = ''; S.admin = false; $('lgPin').value = ''; Object.assign(SV, { unit: '', tingkat: '', kelas: '', form: '', edit: '', mode: 'hadir', sdata: null, sedit: '' }); gantiTab('scan');
   $('app').classList.add('hide'); $('login').classList.remove('hide');
   $('lgErr').textContent = msg || '';
 }
@@ -601,9 +676,11 @@ function proses(token) {
   if (S.hari.tanggal !== w.tanggal) { S.hari = { tanggal: w.tanggal, map: {} }; syncHari(); }
   const s = S.byToken[token];
   if (!s) { tampilHasil({ hasil: 'TIDAK_DIKENAL', jam: w.jam }); return; }
+  if (S.lokasi === 'MUSHOLA' && S.sholatCfg.aktif) { prosesSholat(s, token, w, ms); return; }
   const r = putuskan(S.hari.map[s.id], S.mode, w.jam, S.aturan, w.dow);
   const scanId = Math.random().toString(36).slice(2) + ms.toString(36);
   const pred = { id: s.id, nis: s.nis, unit: s.unit, nama: s.nama, kelas: s.kelas, jam: w.jam, tanggal: w.tanggal, hasil: r.hasil, jenis: r.jenis || '' };
+  const lb = r.jenis === 'MASUK' && liburUntuk(s, w.tanggal, ''); if (lb) pred.libur = lb.ket;
   if (r.jenis) terapkan(S.hari.map, s.id, pred);
   S.queue.push({ scanId, token, mode: S.mode, scanAt: ms, petugas: S.petugas, pred });
   LS.set('aq_queue', S.queue);
@@ -613,7 +690,9 @@ function proses(token) {
   flush();
 }
 function tampilHasil(r) {
-  const [ic, lb] = LABEL[r.hasil] || ['•', r.hasil];
+  let [ic, lb] = LABEL[r.hasil] || ['•', r.hasil];
+  lb = lb.replace('{s}', namaSesi(r.sesi));
+  if (r.libur) lb += ' · ⚠️ hari ini libur (' + r.libur + ')';
   const el = $('hasil');
   el.className = 'card c-' + r.hasil;
   el.innerHTML = `<div class="ic">${ic}</div><div><div class="nm">${esc(r.nama || lb)}</div>
@@ -629,13 +708,14 @@ async function flush() {
   S.sending = true;
   const batch = S.queue.slice(0, 25);
   try {
-    const j = await api('scanBatch', { items: batch.map(q => ({ scanId: q.scanId, token: q.token, mode: q.mode, scanAt: q.scanAt, petugas: q.petugas || S.petugas })) });
+    const j = await api('scanBatch', { items: batch.map(q => ({ scanId: q.scanId, token: q.token, mode: q.mode, sesi: q.sesi || '', scanAt: q.scanAt, petugas: q.petugas || S.petugas })) });
     const done = {};
     (j.hasil || []).forEach(res => {
       done[res.scanId] = true;
       const h = S.history.find(x => x.scanId === res.scanId);
-      if (h) Object.assign(h, { status: 'ok', hasil: res.hasil, jenis: res.jenis || '', jam: res.jam || h.jam });
+      if (h) Object.assign(h, { status: 'ok', hasil: res.hasil, jenis: res.hasil === 'SHOLAT' ? 'SHOLAT' : (res.jenis || ''), sesi: res.sesi || h.sesi, jam: res.jam || h.jam });
       if (res.jenis && res.tanggal === S.hari.tanggal) terapkan(S.hari.map, kunci(res), res);
+      if ((res.hasil === 'SHOLAT' || res.hasil === 'SUDAH_SHOLAT') && res.tanggal === S.sholat.tanggal) S.sholat.map[res.sesi + '|' + res.id] = S.sholat.map[res.sesi + '|' + res.id] || { jam: res.jam, status: res.status || 'Hadir' };
     });
     S.queue = S.queue.filter(q => !done[q.scanId]);
     LS.set('aq_queue', S.queue); LS.set('aq_hist', S.history);
@@ -648,13 +728,21 @@ async function flush() {
 }
 async function syncHari() {
   if (S.queue.length || !S.pin) return;
-  try { const j = await api('hariIni'); S.skew = j.waktuServer - Date.now(); setHari(j.hari); S.petugasHari = j.petugas || []; setOnline(true);
+  try { const j = await api('hariIni'); S.skew = j.waktuServer - Date.now(); setHari(j.hari); if (j.sholatRec) setSholat(j.sholatRec); if (j.sholat) { S.sholatCfg = j.sholat; S.libur = j.libur || S.libur; sholatUI(); renderLibur(); } S.petugasHari = j.petugas || []; setOnline(true);
     if (S.tab === 'hari') renderHari(); if (S.tab === 'siswa') renderSiswa(); }
   catch (e) { setOnline(false); }
 }
 async function batal(scanId) {
   const h = S.history.find(x => x.scanId === scanId);
   if (!h || !h.jenis) return;
+  if (h.jenis === 'SHOLAT') {
+    if (!confirm(`Batalkan absen sholat ${namaSesi(h.sesi)} ${h.nama}?`)) return;
+    try { await api('sholatManual', { id: kunci(h), sesi: h.sesi, status: 'Hapus', tanggal: h.tanggal, jam: h.jam.slice(0, 5) });
+      h.status = 'batal'; delete S.sholat.map[h.sesi + '|' + kunci(h)];
+      LS.set('aq_hist', S.history); renderHist(); renderCounter(); toast('Absen sholat dibatalkan'); }
+    catch (e) { toast('Gagal membatalkan: ' + e.message); }
+    return;
+  }
   if (!confirm(`Batalkan absen ${h.jenis === 'MASUK' ? 'masuk' : 'pulang'} ${h.nama}?`)) return;
   try {
     await api('batal', { id: kunci(h), jenis: h.jenis, tanggal: h.tanggal });
@@ -668,7 +756,7 @@ function renderHist() {
   const items = S.history.slice(0, 8);
   $('histList').innerHTML = items.length ? items.map(h => {
     const st = h.status === 'batal' ? 'DIBATALKAN' : h.hasil;
-    const lb = h.status === 'batal' ? 'Dibatalkan' : (LABEL[h.hasil] || ['', h.hasil])[1];
+    const lb = h.status === 'batal' ? 'Dibatalkan' : (LABEL[h.hasil] || ['', h.hasil])[1].replace('{s}', namaSesi(h.sesi)).replace(' — pilih sesi di atas', '');
     const tombol = h.status === 'ok' && h.jenis ? `<button class="btn ghost sm" onclick="batal('${h.scanId}')">Batal</button>` : '';
     return `<li><span class="t">${esc(h.jam.slice(0, 5))}</span><span class="n"><b>${esc(h.nama)}</b>
       <span class="chip" style="background:${WARNA[st]}">${esc(lb)}</span>
@@ -680,6 +768,11 @@ function renderCounter() {
   $('cMasuk').textContent = v.filter(r => r.jamMasuk).length;
   $('cPulang').textContent = v.filter(r => r.jamPulang).length;
   $('cTotal').textContent = S.siswa.length;
+  const ss = sesiAktifSekarang();
+  const vs = Object.entries(S.sholat.map).filter(([k]) => ss && k.indexOf(ss.kode + '|') === 0).map(x => x[1]);
+  $('cSholat').textContent = vs.filter(x => x.status !== 'Udzur').length;
+  $('cUdzur').textContent = vs.filter(x => x.status === 'Udzur').length;
+  $('cHadirSek').textContent = v.filter(r => r.jamMasuk).length;
 }
 function modeUI() {
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
@@ -721,7 +814,8 @@ function nada(f, d, at, type) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02);
 }
 function bunyi(h) {
-  if (h === 'TEPAT_WAKTU' || h === 'PULANG' || h === 'PULANG_AWAL') { nada(1320, .14); vib(60); }
+  if (h === 'SHOLAT') { nada(988, .1); nada(1319, .18, .12); vib(60); }
+  else if (h === 'TEPAT_WAKTU' || h === 'PULANG' || h === 'PULANG_AWAL') { nada(1320, .14); vib(60); }
   else if (h === 'TERLAMBAT') { nada(880, .12); nada(880, .12, .18); vib([60, 60, 60]); }
   else if (h === 'TIDAK_DIKENAL') { nada(220, .45, 0, 'square'); vib(400); }
   else { nada(440, .3, 0, 'triangle'); vib(200); }
@@ -786,16 +880,16 @@ const ket = s => `${s.unit} ${s.kelas} · ${s.nis}`;
 const sortSiswa = (a, b) => (a.unit || '').localeCompare(b.unit || '') || urutKelas(a.kelas, b.kelas) || a.nama.localeCompare(b.nama);
 
 /* ---------- tab data siswa (bertingkat) ---------- */
-const SV = { unit: '', tingkat: '', kelas: '', form: '', edit: '' };
+const SV = { unit: '', tingkat: '', kelas: '', form: '', edit: '', mode: 'hadir', sdata: null, sedit: '' };
 function kelasSemua(u) {
   return [...new Set([...(S.kelas[u] || []), ...kelasUnit(u)])].sort(urutKelas);
 }
 const labelTingkat = t => t && t !== '-' ? 'Kelas ' + t : 'Lainnya';
 function rekapList(list) {
-  const c = { hadir: 0, belum: 0, ket: 0, pulang: 0 };
+  const c = { hadir: 0, belum: 0, ket: 0, pulang: 0, libur: 0 };
   list.forEach(s => { const r = S.hari.map[s.id];
     if (r && (r.jamMasuk || r.jamPulang)) { c.hadir++; if (r.jamPulang) c.pulang++; }
-    else if (r && r.ket) c.ket++; else c.belum++; });
+    else if (r && r.ket) c.ket++; else if (liburUntuk(s, S.hari.tanggal, '')) c.libur++; else c.belum++; });
   return c;
 }
 function tileHtml(onclick, judul, meta, list, extra) {
@@ -804,7 +898,7 @@ function tileHtml(onclick, judul, meta, list, extra) {
     <span class="meta">${meta}</span><span class="meta">Hadir hari ini: <b>${c.hadir}/${list.length}</b></span>
     <span class="bar"><i style="width:${pct}%"></i></span></button>`;
 }
-function bukaSV(unit, tingkat, kelas) { SV.unit = unit || ''; SV.tingkat = tingkat || ''; SV.kelas = kelas || ''; SV.form = ''; SV.edit = ''; renderSiswa(); window.scrollTo(0, 0); }
+function bukaSV(unit, tingkat, kelas) { SV.unit = unit || ''; SV.tingkat = tingkat || ''; SV.kelas = kelas || ''; SV.form = ''; SV.edit = ''; SV.sdata = null; SV.sedit = ''; renderSiswa(); window.scrollTo(0, 0); }
 function renderSiswa() {
   const { unit, tingkat, kelas } = SV;
   const cr = ['<a onclick="bukaSV()">Data Siswa</a>'];
@@ -835,14 +929,17 @@ function renderSiswa() {
       const list = S.siswa.filter(s => s.unit === unit && s.kelas === k);
       return tileHtml(`bukaSV('${unit}','${esc(tingkat)}','${esc(k)}')`, k, `${list.length} siswa`, list);
     }).join('') + tambahKelasTile() + '</div>' + formKelas();
+  } else if (SV.mode === 'sholat' && S.sholatCfg.aktif) {
+    h = segKelas() + renderSholatKelas();
   } else {
     const list = S.siswa.filter(s => s.unit === unit && s.kelas === kelas).sort((a, b) => a.nama.localeCompare(b.nama));
     const c = rekapList(list);
-    h = `<div class="stats">
+    h = segKelas() + `<div class="stats">
         <div class="stat"><b style="color:#16a34a">${c.hadir}</b><span>Hadir</span></div>
         <div class="stat"><b style="color:#64748b">${c.belum}</b><span>Belum absen</span></div>
         <div class="stat"><b style="color:#7c3aed">${c.ket}</b><span>Izin/Sakit</span></div>
         <div class="stat"><b style="color:#2563eb">${c.pulang}</b><span>Sudah pulang</span></div>
+        ${c.libur ? `<div class="stat"><b style="color:#0891b2">${c.libur}</b><span>Libur</span></div>` : ''}
         <div class="stat"><b>${list.length}</b><span>Total siswa</span></div></div>
       <div class="row" style="margin-bottom:8px">
         <input class="inp" type="date" id="kTgl" value="${esc(SV.tgl || S.hari.tanggal || '')}" max="${esc(S.hari.tanggal || '')}" onchange="SV.tgl=this.value" style="flex:1.3" title="Tanggal">
@@ -859,7 +956,7 @@ function renderSiswa() {
           <button class="btn" id="fBtn">Simpan</button><button class="btn ghost" type="button" onclick="SV.form='';renderSiswa()">Batal</button></form>`
         : `<button class="btn ghost" style="width:100%" onclick="SV.form='siswa';renderSiswa();$('fNis').focus()">➕ Tambah siswa ke ${esc(kelas)}</button>`) : '') +
       '<div class="list" style="margin-top:10px">' + (list.map((s, i) => {
-        const st = statusSiswa(S.hari.map[s.id]);
+        const st = statusSiswa(S.hari.map[s.id], s);
         const aksi = S.admin ? `<button class="ibtn" title="Edit" onclick="bukaEdit('${esc(s.id)}')">✏️</button><button class="ibtn del" title="Hapus" onclick="hapusSiswa('${esc(s.id)}')">🗑</button>` : '';
         const row = `<div class="it"><div class="n"><b>${i + 1}. ${esc(s.nama)}</b><br><small>NIS ${esc(s.nis)}</small></div>
           <div class="acts"><span class="chip" style="background:${st[1]}">${esc(st[0])}</span>${aksi}</div></div>`;
@@ -911,6 +1008,7 @@ function formEdit(s) {
       <select class="inp" id="eKelas">${opsi}</select></div>
     <small class="muted">Pindah kelas: pilih kelas tujuan. Kartu QR tetap sama, tidak perlu cetak ulang (kecuali nama/kelas di kartu ingin diperbarui).</small>
     <div class="row2"><button class="btn" id="eBtn">Simpan</button><button class="btn ghost" type="button" onclick="SV.edit='';renderSiswa()">Batal</button></div>
+    <button class="btn ghost" type="button" id="eKartu" onclick="gantiKartu('${esc(s.id)}')">🔄 Ganti kartu (kartu hilang)</button>
   </form>`;
 }
 async function simpanEdit(e, id) {
@@ -992,6 +1090,7 @@ function isiAdmin() {
   if (!$('aBln').value) $('aBln').value = tg.slice(0, 7);
   $('aSmt').innerHTML = $('rSemester').innerHTML;
   lingkupUI();
+  renderJadwal();
 }
 function lingkupUI() {
   const v = $('aLingkup').value;
@@ -1032,7 +1131,8 @@ async function resetData() {
 function alertInfo(m) { toast(m); $('aErr').style.color = '#166534'; $('aErr').textContent = m; setTimeout(() => $('aErr').style.color = '', 6000); }
 
 /* ---------- tab hari ini ---------- */
-function statusSiswa(r) {
+function statusSiswa(r, s) {
+  if (!(r && (r.jamMasuk || r.jamPulang || r.ket)) && s && liburUntuk(s, S.hari.tanggal, '')) return ['Libur', '#0891b2', 'libur'];
   if (r && r.jamPulang) return ['Pulang ' + r.jamPulang.slice(0, 5), '#2563eb', 'pulang'];
   if (r && r.jamMasuk) return r.statusMasuk === 'Terlambat' ? ['Terlambat ' + r.jamMasuk.slice(0, 5), '#d97706', 'telat'] : ['Hadir ' + r.jamMasuk.slice(0, 5), '#16a34a', 'hadir'];
   if (r && r.ket) return [r.ket.split(':')[0], '#7c3aed', 'ket'];
@@ -1049,13 +1149,13 @@ function renderHari() {
   $('hPetugas').innerHTML = htmlPetugas(S.petugasHari, 'Belum ada petugas yang login hari ini.');
   const k = $('hKelas').value, q = $('hCari').value.trim().toLowerCase();
   const list = S.siswa.filter(s => cocok(s, k));
-  const c = { hadir: 0, telat: 0, pulang: 0, ket: 0, belum: 0 };
-  const rows = list.map(s => { const st = statusSiswa(S.hari.map[s.id]); c[st[2]]++; return { s, st }; });
+  const c = { hadir: 0, telat: 0, pulang: 0, ket: 0, belum: 0, libur: 0 };
+  const rows = list.map(s => { const st = statusSiswa(S.hari.map[s.id], s); c[st[2]]++; return { s, st }; });
   $('hStats').innerHTML = [
     ['Hadir', c.hadir + c.telat + c.pulang, '#16a34a'], ['Terlambat', list.filter(s => { const r = S.hari.map[s.id]; return r && r.jamMasuk && r.statusMasuk === 'Terlambat'; }).length, '#d97706'],
     ['Belum datang', c.belum, '#64748b'], ['Sudah pulang', c.pulang, '#2563eb'], ['Izin/Sakit', c.ket, '#7c3aed'], ['Total', list.length, '#14212e']
-  ].map(x => `<div class="stat"><b style="color:${x[2]}">${x[1]}</b><span>${x[0]}</span></div>`).join('');
-  const urut = { belum: 0, ket: 1, telat: 2, hadir: 3, pulang: 4 };
+  ].concat(c.libur ? [['Libur', c.libur, '#0891b2']] : []).map(x => `<div class="stat"><b style="color:${x[2]}">${x[1]}</b><span>${x[0]}</span></div>`).join('');
+  const urut = { belum: 0, ket: 1, libur: 1, telat: 2, hadir: 3, pulang: 4 };
   $('hList').innerHTML = rows
     .filter(x => !q || x.s.nama.toLowerCase().includes(q) || x.s.nis.toLowerCase().includes(q))
     .sort((a, b) => urut[a.st[2]] - urut[b.st[2]] || sortSiswa(a.s, b.s))
@@ -1082,7 +1182,7 @@ function isiSemester() {
   $('rSemester').innerHTML = opt.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('');
 }
 function gantiModeRekap(m) {
-  rekapMode = m; rekap = null; $('rCsv').disabled = true; $('rInfo').textContent = '';
+  rekapMode = m || rekapMode; rekap = null; $('rCsv').disabled = true; $('rInfo').textContent = ''; m = rekapMode;
   document.querySelectorAll('#rMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('rTanggal').classList.toggle('hide', m !== 'harian');
   $('rBulan').classList.toggle('hide', m !== 'bulanan');
@@ -1100,7 +1200,8 @@ function kategori(r, hariIni) {
 async function tampilRekap() {
   $('rBtn').disabled = true; $('rInfo').textContent = 'Memuat…'; $('rCsv').disabled = true;
   try {
-    if (rekapMode === 'harian') {
+    if (rekapJenis === 'sholat') { await tampilRekapSholat(); }
+    else if (rekapMode === 'harian') {
       const tgl = $('rTanggal').value;
       const j = await api('harian', { tanggal: tgl });
       const map = {}; (j.hari.data || []).forEach(r => map[kunci(r)] = r);
@@ -1174,6 +1275,7 @@ function renderRentang() {
 }
 function unduhCsv() {
   if (!rekap) return;
+  if (rekap.sholat) return unduhCsvSholat();
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
   let lines, nama;
   const kls = rekap.kelas ? '-' + rekap.kelas.replace('T:', 'kelas').replace('K:', '').replace(/[|\s/]+/g, '-') : '';
@@ -1186,6 +1288,331 @@ function unduhCsv() {
     lines = [['Unit', 'NIS', 'Nama', 'Kelas', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Dispensasi', 'Alpa', '% Hadir'].map(q).join(';')];
     rekap.rows.slice().sort(sortSiswa).forEach(r => lines.push([q(r.unit), q('\t' + r.nis), q(r.nama), q(r.kelas), r.H, r.T, r.I, r.S, r.D, r.A, r.persen].join(';')));
     nama = `rekap-${rekap.jenis}-${rekap.dari}_${rekap.sampai}${kls}.csv`;
+  }
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click();
+}
+
+/* ---------- v10: absen sholat & kalender libur ---------- */
+const toMinJ = x => { const m = String(x || '').match(/(\d{1,2})[:.](\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : -1; };
+const dowTanggal = t => wib(new Date(t + 'T12:00:00+07:00').getTime()).dow;
+function namaSesi(k) { const x = (S.sholatCfg.sesi || []).find(y => y.kode === k); return x ? x.nama : (k ? k.charAt(0) + k.slice(1).toLowerCase() : ''); }
+function sesiHari(dow) { return (S.sholatCfg.sesi || []).filter(x => x.hari.includes(dow)); }
+function sesiOtomatis(dow, jam) {
+  const t = toMinJ(jam); let best = null, jarak = 1e9;
+  sesiHari(dow).forEach(x => { const a = toMinJ(x.mulai), b = toMinJ(x.selesai);
+    if (t < a - 30 || t > b + 30) return; const d = t < a ? a - t : t > b ? t - b : 0; if (d < jarak) { jarak = d; best = x; } });
+  return best;
+}
+function sesiAktifSekarang() {
+  if (S.sesiPilih) return S.sholatCfg.sesi.find(x => x.kode === S.sesiPilih) || null;
+  const w = wib(nowMs()); return sesiOtomatis(w.dow, w.jam);
+}
+function cocokBerlaku(teks, s) {
+  return String(teks || 'Semua').split(',').some(tok => {
+    const t = tok.trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!t || t === 'SEMUA') return true;
+    const [u, k] = t.split(' ');
+    if (u !== s.unit) return false;
+    return !k || String(s.kelas).toUpperCase() === k || tingkat(s.kelas) === k;
+  });
+}
+function liburUntuk(s, tanggal, sesi) {
+  return (S.libur || []).find(l => tanggal >= l.dari && tanggal <= l.sampai && (!l.sesi.length || (sesi && l.sesi.includes(sesi))) && cocokBerlaku(l.berlaku, s)) || null;
+}
+function setSholat(h) {
+  const map = {};
+  (h.data || []).forEach(r => map[r.sesi + '|' + r.id] = { jam: r.jam, status: r.status });
+  S.queue.forEach(q => { const p = q.pred; if (p && p.jenis === 'SHOLAT' && p.tanggal === h.tanggal) map[p.sesi + '|' + p.id] = map[p.sesi + '|' + p.id] || { jam: p.jam, status: 'Hadir' }; });
+  S.sholat = { tanggal: h.tanggal, map };
+}
+function sholatUI() {
+  const on = !!S.sholatCfg.aktif;
+  if (!on) S.lokasi = 'GERBANG';
+  $('lokSeg').classList.toggle('hide', !on);
+  document.querySelectorAll('#lokSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === S.lokasi));
+  $('gerbangBox').classList.toggle('hide', S.lokasi === 'MUSHOLA');
+  $('musholaBox').classList.toggle('hide', S.lokasi !== 'MUSHOLA');
+  const w = wib(nowMs()), auto = sesiOtomatis(w.dow, w.jam), hari = sesiHari(w.dow);
+  if (S.sesiPilih && !hari.some(x => x.kode === S.sesiPilih)) S.sesiPilih = '';
+  $('sesiSel').innerHTML = `<option value="">Otomatis — ${auto ? esc(auto.nama + ' ' + auto.mulai + '–' + auto.selesai) : 'belum ada sesi saat ini'}</option>` +
+    hari.map(x => `<option value="${x.kode}">${esc(x.nama)} (${x.mulai}–${x.selesai})</option>`).join('');
+  $('sesiSel').value = S.sesiPilih;
+  const ms = $('mSesi').value;
+  $('mSesi').innerHTML = (S.sholatCfg.sesi || []).map(x => `<option value="${x.kode}">Sholat ${esc(x.nama)}</option>`).join('');
+  if (ms) $('mSesi').value = ms; else if (auto) $('mSesi').value = auto.kode;
+  document.querySelectorAll('.optSholat').forEach(o => { o.hidden = !on; o.disabled = !on; });
+  if (!on && $('mJenis').value === 'SHOLAT') { $('mJenis').value = 'MASUK'; $('mJenis').onchange(); }
+  $('rJenis').classList.toggle('hide', !on);
+  if (!on && rekapJenis === 'sholat') { rekapJenis = 'hadir'; document.querySelectorAll('#rJenis button').forEach(x => x.classList.toggle('on', x.dataset.j === 'hadir')); }
+}
+function prosesSholat(s, token, w, ms) {
+  const ses = S.sesiPilih ? S.sholatCfg.sesi.find(x => x.kode === S.sesiPilih) : sesiOtomatis(w.dow, w.jam);
+  const dasar = { id: s.id, nis: s.nis, unit: s.unit, nama: s.nama, kelas: s.kelas, jam: w.jam, tanggal: w.tanggal };
+  if (!ses) { tampilHasil(Object.assign(dasar, { hasil: 'BUKAN_WAKTU_SHOLAT' })); return; }
+  if (S.sholat.tanggal !== w.tanggal) S.sholat = { tanggal: w.tanggal, map: {} };
+  const key = ses.kode + '|' + s.id, ada = S.sholat.map[key];
+  if (ada) { tampilHasil(Object.assign(dasar, { hasil: 'SUDAH_SHOLAT', sesi: ses.kode, jam: ada.jam })); return; }
+  const scanId = Math.random().toString(36).slice(2) + ms.toString(36);
+  const pred = Object.assign(dasar, { hasil: 'SHOLAT', jenis: 'SHOLAT', sesi: ses.kode });
+  const lb = liburUntuk(s, w.tanggal, ses.kode); if (lb) pred.libur = lb.ket;
+  S.sholat.map[key] = { jam: w.jam, status: 'Hadir' };
+  S.queue.push({ scanId, token, mode: 'SHOLAT', sesi: S.sesiPilih || '', scanAt: ms, petugas: S.petugas, pred });
+  LS.set('aq_queue', S.queue);
+  S.history.unshift(Object.assign({ scanId, status: 'pending' }, pred));
+  S.history = S.history.slice(0, 30); LS.set('aq_hist', S.history);
+  tampilHasil(pred); renderHist(); renderCounter(); setOnline(S.online);
+  flush();
+}
+function manualSholat(s, tanggal, jam) {
+  const sesi = $('mSesi').value, status = $('mStatus').value;
+  $('mBtn').disabled = true;
+  api('sholatManual', { id: s.id, tanggal, jam, sesi, status }).then(j => {
+    if (j.tanggal === S.sholat.tanggal) { if (status === 'Hapus') delete S.sholat.map[sesi + '|' + s.id]; else S.sholat.map[sesi + '|' + s.id] = { jam: j.jam, status }; }
+    toast(`✅ ${j.nama} — Sholat ${j.sesiNama}: ${status === 'Hapus' ? 'data dihapus' : status} (${j.tanggal})`); bunyi('SHOLAT'); renderCounter();
+    $('manualInp').value = ''; $('mJam').value = '';
+  }).catch(err => { toast('Gagal: ' + err.message); bunyi('TIDAK_DIKENAL'); }).finally(() => { $('mBtn').disabled = false; });
+}
+
+/* sholat per kelas (tab Siswa) */
+const SST = { H: ['✓', '#16a34a'], U: ['Udzur', '#7c3aed'], T: ['✗ Tidak', '#dc2626'], B: ['Belum', '#94a3b8'], '-': ['–', '#cbd5e1'] };
+function segKelas() {
+  if (!S.sholatCfg.aktif) return '';
+  return `<div class="seg" style="margin-bottom:10px"><button class="${SV.mode !== 'sholat' ? 'on' : ''}" onclick="SV.mode='hadir';renderSiswa()">📋 Kehadiran</button>
+    <button class="${SV.mode === 'sholat' ? 'on' : ''}" id="segSholat" onclick="SV.mode='sholat';SV.sdata=null;renderSiswa()">🕌 Sholat</button></div>`;
+}
+function renderSholatKelas() {
+  const { unit, kelas } = SV, tgl = SV.tgl || S.hari.tanggal, key = unit + '|' + kelas + '|' + tgl;
+  const inputs = `<div class="row" style="margin-bottom:8px">
+      <input class="inp" type="date" id="kTgl" value="${esc(tgl)}" max="${esc(S.hari.tanggal || '')}" onchange="SV.tgl=this.value;SV.sdata=null;renderSiswa()" style="flex:1.3" title="Tanggal">
+      <input class="inp" type="time" id="kJam" value="${esc(SV.jam || '')}" onchange="SV.jam=this.value" style="flex:1" title="Jam (kosong = sekarang / jam mulai sesi)"></div>`;
+  if (!SV.sdata || SV.sdata.key !== key) { if (!SV.sload) muatSholatKelas(key, tgl); return inputs + '<p class="muted">Memuat data sholat…</p>'; }
+  const d = SV.sdata;
+  if (d.err) return inputs + `<p class="err">Gagal memuat: ${esc(d.err)}</p><button class="btn ghost" onclick="SV.sdata=null;renderSiswa()">Coba lagi</button>`;
+  if (!d.sesi.length) return inputs + '<p class="muted">Tidak ada sesi sholat pada hari ini.</p>';
+  const list = S.siswa.filter(s => s.unit === unit && s.kelas === kelas).sort((a, b) => a.nama.localeCompare(b.nama));
+  const w = wib(nowMs()), auto = tgl === S.hari.tanggal ? sesiOtomatis(w.dow, w.jam) : null;
+  if (!SV.ssesi || !d.sesi.some(x => x.kode === SV.ssesi)) SV.ssesi = (auto && d.sesi.some(x => x.kode === auto.kode)) ? auto.kode : d.sesi[0].kode;
+  const stat = d.sesi.map(x => { const c = { H: 0, U: 0, T: 0, B: 0 }; list.forEach(s => { const o = (d.map[s.id] || {})[x.kode]; if (o && c[o.st] !== undefined) c[o.st]++; });
+    return `<div class="stat"><b style="color:#0d9488">${c.H}<small style="font-size:12px;color:#dc2626"> · ${c.T}✗</small></b><span>${esc(x.nama)}${c.U ? ' · ' + c.U + ' udzur' : ''}${c.B ? ' · ' + c.B + ' belum' : ''}</span></div>`; }).join('');
+  return inputs + `<div class="stats" style="margin-bottom:10px">${stat}</div>
+    <div class="row" style="margin-bottom:8px"><span class="muted">Sesi:</span><select class="inp" id="kSesi" onchange="SV.ssesi=this.value">${d.sesi.map(x => `<option value="${x.kode}" ${x.kode === SV.ssesi ? 'selected' : ''}>${esc(x.nama)} (${x.mulai}–${x.selesai})</option>`).join('')}</select></div>
+    <div class="actions">
+      <button class="btn green" id="btnSholatSemua" onclick="sholatMassalKelas()">🕌 Hadir semua</button>
+      <button class="btn ghost" id="btnSesiBatal" onclick="sesiBatal()">🚫 Sesi tidak dilaksanakan</button>
+    </div>
+    <p class="muted" style="margin:-4px 0 10px">Ketuk status sesi pada nama siswa untuk mengubah (Hadir / Udzur / Hapus). ✗ = tidak sholat · – = tidak dihitung (izin, libur, tidak hadir, dll).</p>
+    <div class="list">` + list.map((s, i) => {
+      const m = d.map[s.id] || {};
+      const chips = d.sesi.map(x => { const o = m[x.kode] || { st: '-' }; const [lb, c] = SST[o.st];
+        return `<button class="schip" style="background:${c};${o.st === '-' ? 'color:#334155' : ''}" onclick="SV.sedit='${esc(s.id)}|${x.kode}';renderSiswa()">${esc(x.nama)}<small>${esc(o.st === 'H' && o.jam ? o.jam.slice(0, 5) : lb)}</small></button>`; }).join('');
+      let act = '';
+      if (SV.sedit && SV.sedit.split('|')[0] === s.id) {
+        const kd = SV.sedit.split('|')[1], o = m[kd] || { st: '-' };
+        act = `<div class="sact"><b>${esc(namaSesi(kd))}:</b> ${esc(o.st === 'H' ? 'Hadir ' + (o.jam || '').slice(0, 5) : o.st === 'U' ? 'Udzur' : o.st === 'T' ? 'Tidak sholat' : o.st === 'B' ? 'Belum' : (o.ket || 'Tidak dihitung'))}
+          <span style="flex:1"></span>
+          <button class="btn sm green" onclick="aksiSholat('${esc(s.id)}','${kd}','Hadir')">Hadir</button>
+          <button class="btn sm" style="background:#7c3aed" onclick="aksiSholat('${esc(s.id)}','${kd}','Udzur')">Udzur</button>
+          ${o.st === 'H' || o.st === 'U' ? `<button class="btn sm danger" onclick="aksiSholat('${esc(s.id)}','${kd}','Hapus')">Hapus</button>` : ''}
+          <button class="btn sm ghost" onclick="SV.sedit='';renderSiswa()">✕</button></div>`;
+      }
+      return `<div class="it"><div class="n"><b>${i + 1}. ${esc(s.nama)}</b><br><small>NIS ${esc(s.nis)}</small></div><div class="schips">${chips}</div></div>` + act;
+    }).join('') + '</div>';
+}
+async function muatSholatKelas(key, tgl) {
+  SV.sload = true;
+  try { const j = await api('sholatHari', { unit: SV.unit, kelas: SV.kelas, tanggal: tgl });
+    const map = {}; j.status.forEach(x => map[x.id] = x.s); SV.sdata = { key, sesi: j.sesi, map }; }
+  catch (e) { SV.sdata = { key, err: e.message, sesi: [], map: {} }; }
+  SV.sload = false;
+  if (S.tab === 'siswa' && SV.mode === 'sholat') renderSiswa();
+}
+async function aksiSholat(id, sesi, status) {
+  const tanggal = SV.tgl || S.hari.tanggal;
+  try {
+    const j = await api('sholatManual', { id, sesi, status, tanggal, jam: SV.jam || '' });
+    if (tanggal === S.sholat.tanggal) { if (status === 'Hapus') delete S.sholat.map[sesi + '|' + id]; else S.sholat.map[sesi + '|' + id] = { jam: j.jam, status }; }
+    toast(`${j.nama} — ${j.sesiNama}: ${status === 'Hapus' ? 'dihapus' : status}`);
+  } catch (e) { toast('Gagal: ' + e.message); }
+  SV.sedit = ''; SV.sdata = null; renderSiswa();
+}
+async function sholatMassalKelas() {
+  const { unit, kelas } = SV, tanggal = SV.tgl || S.hari.tanggal, sesi = $('kSesi').value;
+  if (!confirm(`Catat HADIR sholat ${namaSesi(sesi)} untuk semua siswa ${unit} ${kelas} yang belum tercatat (${tanggal === S.hari.tanggal ? 'hari ini' : tanggal})?\n\nSiswa izin/sakit, libur, atau tidak hadir sekolah dilewati.`)) return;
+  $('btnSholatSemua').disabled = true;
+  try {
+    const j = await api('sholatMassal', { unit, kelas, sesi, tanggal, jam: SV.jam || '' });
+    if (j.tanggal === S.sholat.tanggal) j.diisi.forEach(id => S.sholat.map[sesi + '|' + id] = { jam: '', status: 'Hadir' });
+    toast(`🕌 ${j.sesiNama}: ${j.diisi.length} siswa dicatat hadir` + (j.sudah || j.dilewati ? ` · ${j.sudah} sudah tercatat, ${j.dilewati} dilewati` : '')); bunyi('SHOLAT');
+  } catch (e) { toast('Gagal: ' + e.message); }
+  SV.sdata = null; renderSiswa(); renderCounter();
+}
+async function sesiBatal() {
+  const { unit } = SV, tanggal = SV.tgl || S.hari.tanggal, sesi = $('kSesi').value;
+  const ket = prompt(`Sesi ${namaSesi(sesi)} tanggal ${tanggal} TIDAK DILAKSANAKAN untuk seluruh ${unit}?\nSiswa tidak akan dihitung "tidak sholat" pada sesi ini.\n\nTulis alasannya:`, 'Guru pendamping berhalangan');
+  if (ket === null) return;
+  try { const j = await api('tambahLibur', { dari: tanggal, sampai: tanggal, ket: ket.trim() || 'Sesi tidak dilaksanakan', berlaku: unit, sesi: [sesi] });
+    S.libur = j.libur; renderLibur(); toast('Tercatat: sesi ' + namaSesi(sesi) + ' tidak dilaksanakan'); }
+  catch (e) { toast('Gagal: ' + e.message); }
+  SV.sdata = null; renderSiswa();
+}
+async function gantiKartu(id) {
+  const s = S.byId[id]; if (!s) return;
+  if (!confirm(`Buat kartu QR BARU untuk ${s.nama}?\n\n• Kartu lama langsung TIDAK BERLAKU (kalau ditemukan, tidak bisa dipakai scan).\n• Setelah ini, cetak kartu barunya di halaman Cetak Kartu.`)) return;
+  $('eKartu') && ($('eKartu').disabled = true);
+  try { await api('gantiKartu', { id }); await muatUlang(); SV.edit = ''; renderSiswa(); toast('✅ Kartu baru untuk ' + s.nama + ' dibuat. Cetak di halaman Cetak Kartu.'); }
+  catch (e) { toast('Gagal: ' + e.message); $('eKartu') && ($('eKartu').disabled = false); }
+}
+
+/* kalender libur */
+function fmtTgl(t) { const [y, m, d] = t.split('-'); return `${+d} ${BULAN[+m - 1]} ${y}`; }
+function renderLibur() {
+  if (!$('lbList')) return;
+  const tg = S.hari.tanggal || wib(nowMs()).tanggal;
+  const batas = new Date(new Date(tg + 'T00:00:00Z').getTime() - 14 * 864e5).toISOString().slice(0, 10);
+  const list = (S.libur || []).filter(l => l.sampai >= batas);
+  $('lbList').innerHTML = list.length ? list.map(l => `<div class="lib"><div style="flex:1;min-width:0"><b>${esc(fmtTgl(l.dari))}${l.sampai !== l.dari ? ' – ' + esc(fmtTgl(l.sampai)) : ''}</b>
+      ${l.dari <= tg && tg <= l.sampai ? '<span class="chip" style="background:#0891b2">hari ini</span>' : ''}<br>
+      <small class="muted">${esc(l.ket)} · ${esc(l.berlaku)}${l.sesi.length ? ' · hanya sesi ' + esc(l.sesi.map(namaSesi).join(', ')) : ''}</small></div>
+      ${S.admin ? `<button class="ibtn del" title="Hapus" onclick="hapusLibur('${esc(l.id)}')">🗑</button>` : ''}</div>`).join('')
+    : '<p class="muted">Belum ada libur tercatat.</p>';
+  $('lbForm').classList.toggle('hide', !S.admin);
+  if (!S.admin) return;
+  if (!$('lbDari').value) $('lbDari').value = tg;
+  const bv = $('lbBerlaku').value;
+  let o = '<option value="Semua">Semua siswa (SMA & SMK)</option>';
+  unitAda().forEach(u => { o += `<optgroup label="${u}"><option value="${u}">Semua ${u}</option>`;
+    [...new Set(kelasUnit(u).map(tingkat).filter(Boolean))].sort((a, b) => a - b).forEach(t => o += `<option value="${u} ${t}">${u} kelas ${t} (semua rombel)</option>`);
+    kelasUnit(u).forEach(k => o += `<option value="${u} ${esc(k)}">${u} ${esc(k)}</option>`); o += '</optgroup>'; });
+  $('lbBerlaku').innerHTML = o; if (bv) $('lbBerlaku').value = bv;
+  const sesiBox = (S.sholatCfg.sesi || []).map(x => `<label><input type="checkbox" class="lbS" value="${x.kode}"> ${esc(x.nama)}</label>`).join('');
+  $('lbSesi').innerHTML = `<label><input type="radio" name="lbJenis" value="" checked> Seharian (absen & sholat)</label>` +
+    (sesiBox ? `<label><input type="radio" name="lbJenis" value="sesi"> Hanya sesi sholat:</label>${sesiBox}` : '');
+}
+async function tambahLibur(e) {
+  e.preventDefault();
+  const jenis = (document.querySelector('input[name=lbJenis]:checked') || {}).value || '';
+  const sesi = jenis ? [...document.querySelectorAll('.lbS:checked')].map(x => x.value) : [];
+  if (jenis && !sesi.length) { toast('Pilih sesi sholat yang tidak dilaksanakan'); return; }
+  const data = { dari: $('lbDari').value, sampai: $('lbSampai').value || $('lbDari').value, ket: $('lbKet').value.trim(), berlaku: $('lbBerlaku').value, sesi };
+  $('lbBtn').disabled = true;
+  try { const j = await api('tambahLibur', data); S.libur = j.libur; $('lbKet').value = ''; $('lbSampai').value = ''; renderLibur(); toast('📅 Ditambahkan ke kalender libur'); }
+  catch (err) { toast('Gagal: ' + err.message); }
+  $('lbBtn').disabled = false;
+}
+async function hapusLibur(id) {
+  const l = S.libur.find(x => x.id === id); if (!l) return;
+  if (!confirm(`Hapus "${l.ket}" (${fmtTgl(l.dari)}${l.sampai !== l.dari ? ' – ' + fmtTgl(l.sampai) : ''}) dari kalender libur?`)) return;
+  try { const j = await api('hapusLibur', { id }); S.libur = j.libur; renderLibur(); toast('Dihapus dari kalender libur'); }
+  catch (e) { toast('Gagal: ' + e.message); }
+}
+
+/* jadwal sholat (admin) */
+const SESI_KODE = [['DHUHA', 'Dhuha'], ['DZUHUR', 'Dzuhur'], ['ASHAR', 'Ashar'], ['JUMAT', 'Jumat']];
+function renderJadwal() {
+  const cfg = S.sholatCfg || { sesi: [] };
+  $('jsAktif').checked = !!cfg.aktif;
+  $('jsBina').value = cfg.binaMin || 3; $('jsSusulan').value = S.batasSusulan;
+  $('jsList').innerHTML = SESI_KODE.map(([k, n]) => {
+    const x = (cfg.sesi || []).find(y => y.kode === k) || { mulai: '', selesai: '', hari: [] };
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:8px" data-sesi="${k}">
+      <div class="row"><b style="width:62px">${n}</b><input class="inp js-a" type="time" value="${x.mulai}" style="padding:7px"><span class="muted">–</span><input class="inp js-b" type="time" value="${x.selesai}" style="padding:7px"></div>
+      <div class="daychk" style="margin-top:6px">${HARI.slice(1).map((h, i) => `<label><input type="checkbox" class="js-h" value="${i + 1}" ${x.hari.includes(i + 1) ? 'checked' : ''}>${h.slice(0, 3)}</label>`).join('')}</div></div>`;
+  }).join('');
+}
+async function simpanJadwal() {
+  const sesi = {};
+  document.querySelectorAll('#jsList [data-sesi]').forEach(el => {
+    const a = el.querySelector('.js-a').value, b = el.querySelector('.js-b').value;
+    if (a && b) sesi[el.dataset.sesi] = { mulai: a, selesai: b, hari: [...el.querySelectorAll('.js-h:checked')].map(x => +x.value) };
+  });
+  $('jsBtn').disabled = true;
+  try { const j = await api('setJadwalSholat', { aktif: $('jsAktif').checked, sesi, binaMin: +$('jsBina').value, batasSusulan: +$('jsSusulan').value });
+    S.sholatCfg = j.sholat; S.batasSusulan = j.batasSusulan; sholatUI(); renderJadwal(); renderLibur(); toast('✅ Jadwal sholat & aturan disimpan'); }
+  catch (e) { toast('Gagal: ' + e.message); }
+  $('jsBtn').disabled = false;
+}
+
+/* rekap sholat */
+let rekapJenis = 'hadir', sholatFilter = 'T';
+async function tampilRekapSholat() {
+  const kelas = $('rKelas').value;
+  if (rekapMode === 'harian') {
+    const j = await api('sholatHari', { tanggal: $('rTanggal').value });
+    const map = {}; j.status.forEach(x => map[x.id] = x.s);
+    rekap = { sholat: true, jenis: 'harian', tanggal: j.tanggal, sesi: j.sesi, kelas,
+      rows: S.siswa.filter(s => cocok(s, kelas)).map(s => ({ s, m: map[s.id] || {} })) };
+    renderSholatHarian();
+  } else {
+    let dari, sampai, label;
+    if (rekapMode === 'bulanan') { const b = $('rBulan').value; dari = b + '-01'; sampai = b + '-31'; label = 'Bulan ' + b; }
+    else { [dari, sampai] = $('rSemester').value.split('|'); label = $('rSemester').selectedOptions[0].textContent; }
+    const j = await api('rekapSholat', { dari, sampai });
+    rekap = { sholat: true, jenis: rekapMode, label, dari, sampai: j.sampai, sesi: j.sesi, binaMin: j.binaMin, hari: j.hari, kelas,
+      rows: j.rows.filter(r => cocok(r, kelas)), urut: 'kelas' };
+    renderSholatRentang();
+  }
+}
+const btnBina = () => `<div id="binaBox" style="margin-bottom:12px"><button class="btn ghost block" style="margin-top:0" id="btnBina" onclick="lihatBina()">🔔 Lihat daftar perlu dibina (minggu ini)</button></div>`;
+async function lihatBina() {
+  $('btnBina').disabled = true;
+  try {
+    const j = await api('sholatHari', { tanggal: wib(nowMs()).tanggal, bina: true });
+    const b = j.binaan, rows = b.rows.filter(r => cocok(r, rekap ? rekap.kelas : ''));
+    $('binaBox').innerHTML = `<div class="bina"><b>🔔 Perlu dibina — tidak sholat ≥ ${b.min}× (${esc(fmtTgl(b.dari))} – ${esc(fmtTgl(b.sampai))})</b>
+      <div class="list" style="margin-top:6px">${rows.map(r => `<div class="it"><div class="n"><b>${esc(r.nama)}</b><br><small>${esc(r.unit + ' ' + r.kelas)} · ${Object.keys(r.per).filter(k => r.per[k].T).map(k => namaSesi(k) + ' ' + r.per[k].T + '×').join(', ')}</small></div>
+        <span class="chip" style="background:#dc2626">${r.T}× tidak</span></div>`).join('') || '<p class="muted">Tidak ada siswa yang perlu dibina minggu ini. 👍</p>'}</div></div>`;
+  } catch (e) { toast('Gagal: ' + e.message); $('btnBina').disabled = false; }
+}
+function renderSholatHarian() {
+  const R = rekap;
+  const tot = { H: 0, U: 0, T: 0, B: 0 };
+  R.rows.forEach(x => Object.values(x.m).forEach(o => { if (tot[o.st] !== undefined) tot[o.st]++; }));
+  $('rInfo').textContent = `Sholat · ${labelFilter(R.kelas)} · ${fmtTgl(R.tanggal)} · ${R.sesi.map(x => x.nama).join(', ') || 'tidak ada sesi'}`;
+  const F = { T: ['Tidak sholat', '#dc2626'], U: ['Udzur', '#7c3aed'], H: ['Hadir', '#16a34a'], B: ['Belum', '#94a3b8'] };
+  const stat = Object.keys(F).map(k => `<button class="stat ${sholatFilter === k ? 'on' : ''}" data-k="${k}"><b style="color:${F[k][1]}">${tot[k]}</b><span>${F[k][0]}</span></button>`).join('') +
+    `<button class="stat ${sholatFilter === 'semua' ? 'on' : ''}" data-k="semua"><b>${R.rows.length}</b><span>Semua siswa</span></button>`;
+  const list = R.rows.filter(x => sholatFilter === 'semua' || Object.values(x.m).some(o => o.st === sholatFilter)).sort((a, b) => sortSiswa(a.s, b.s));
+  $('rWrap').innerHTML = btnBina() + `<div class="stats" id="shStats" style="margin-bottom:12px">${stat}</div><div class="list">` +
+    (list.map((x, i) => `<div class="it"><div class="n"><b>${i + 1}. ${esc(x.s.nama)}</b><br><small>${esc(ket(x.s))}</small></div><div class="schips">` +
+      R.sesi.map(se => { const o = x.m[se.kode] || { st: '-' }; const [lb, c] = SST[o.st];
+        return `<span class="schip" title="${esc(o.ket || '')}" style="background:${c};cursor:default;${o.st === '-' ? 'color:#334155' : ''}">${esc(se.nama)}<small>${esc(o.st === 'H' && o.jam ? o.jam.slice(0, 5) : o.st === '-' ? (o.ket || '–').split(':')[0] : lb)}</small></span>`; }).join('') +
+      '</div></div>').join('') || '<p class="muted">Tidak ada siswa di kategori ini. 👍</p>') + '</div>';
+  document.querySelectorAll('#shStats button').forEach(b => b.onclick = () => { sholatFilter = b.dataset.k; renderSholatHarian(); });
+}
+function renderSholatRentang() {
+  const R = rekap;
+  const tot = R.rows.reduce((a, r) => { a.H += r.H; a.U += r.U; a.T += r.T; return a; }, { H: 0, U: 0, T: 0 });
+  const ada = R.rows.filter(r => r.persen !== null);
+  const rata = ada.length ? Math.round(ada.reduce((a, r) => a + r.persen, 0) / ada.length) : 0;
+  $('rInfo').textContent = `Sholat · ${labelFilter(R.kelas)} · ${R.label} · ${R.hari} hari ada sesi sholat · Rata-rata ${rata}%`;
+  const fn = { kelas: sortSiswa, tidak: (a, b) => b.T - a.T || a.nama.localeCompare(b.nama), persen: (a, b) => (a.persen ?? 101) - (b.persen ?? 101) || a.nama.localeCompare(b.nama) };
+  const rows = R.rows.slice().sort(fn[R.urut]);
+  R.sesiT = R.sesi.filter(x => R.rows.some(r => { const p = r.per[x.kode] || {}; return p.H || p.T || p.U; }));
+  if (!R.sesiT.length) R.sesiT = R.sesi;
+  $('rWrap').innerHTML = btnBina() + `<div class="sumrow"><span class="chip" style="background:#16a34a">Hadir ${tot.H}</span><span class="chip" style="background:#7c3aed">Udzur ${tot.U}</span><span class="chip" style="background:#dc2626">Tidak sholat ${tot.T}</span></div>
+    <div class="filters"><select class="inp" id="rsUrut"><option value="kelas">Urut: kelas & nama</option><option value="tidak">Urut: paling sering tidak sholat</option><option value="persen">Urut: persentase terendah</option></select></div>
+    <table class="tbl"><thead><tr><th>Nama</th>${R.sesiT.map(x => `<th>${esc(x.nama)}</th>`).join('')}<th>Udzur</th><th>Tidak</th><th>%</th></tr></thead><tbody>` +
+    rows.map(r => `<tr style="${r.bina ? 'background:#fef2f2' : ''}"><td><b>${esc(r.nama)}</b><br><small class="muted">${esc(r.unit + ' ' + r.kelas)}</small></td>` +
+      R.sesiT.map(x => { const p = r.per[x.kode] || { H: 0, T: 0 }; return `<td>${p.H}${p.T ? `<small style="color:#dc2626">/${p.T}✗</small>` : ''}</td>`; }).join('') +
+      `<td>${r.U}</td><td style="color:${r.T ? '#dc2626' : 'inherit'};font-weight:${r.T ? 800 : 400}">${r.T}</td><td>${r.persen === null ? '–' : r.persen}</td></tr>`).join('') +
+    `</tbody></table><p class="note">Angka per sesi = jumlah hadir (/✗ = tidak sholat). Udzur, izin/sakit, libur, sesi tidak dilaksanakan, dan hari tidak masuk sekolah tidak dihitung. % = hadir ÷ (hadir + tidak sholat).</p>`;
+  $('rsUrut').value = R.urut; $('rsUrut').onchange = e => { rekap.urut = e.target.value; renderSholatRentang(); };
+}
+function unduhCsvSholat() {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const kls = rekap.kelas ? '-' + rekap.kelas.replace('T:', 'kelas').replace('K:', '').replace(/[|\s/]+/g, '-') : '';
+  let lines, nama;
+  if (rekap.jenis === 'harian') {
+    lines = [['Unit', 'NIS', 'Nama', 'Kelas'].concat(rekap.sesi.map(x => x.nama)).map(q).join(';')];
+    const T = { H: 'Hadir', U: 'Udzur', T: 'Tidak sholat', B: 'Belum' };
+    rekap.rows.slice().sort((a, b) => sortSiswa(a.s, b.s)).forEach(x => lines.push([q(x.s.unit), q('\t' + x.s.nis), q(x.s.nama), q(x.s.kelas)].concat(rekap.sesi.map(se => {
+      const o = x.m[se.kode] || { st: '-' }; return q(o.st === '-' ? (o.ket || '-') : T[o.st] + (o.st === 'H' && o.jam ? ' ' + o.jam.slice(0, 5) : '')); })).join(';')));
+    nama = `rekap-sholat-${rekap.tanggal}${kls}.csv`;
+  } else {
+    lines = [['Unit', 'NIS', 'Nama', 'Kelas'].concat(...rekap.sesi.map(x => [x.nama + ' hadir', x.nama + ' tidak'])).concat(['Udzur', 'Total tidak sholat', '% sholat']).map(q).join(';')];
+    rekap.rows.slice().sort(sortSiswa).forEach(r => lines.push([q(r.unit), q('\t' + r.nis), q(r.nama), q(r.kelas)].concat(...rekap.sesi.map(x => [(r.per[x.kode] || {}).H || 0, (r.per[x.kode] || {}).T || 0])).concat([r.U, r.T, r.persen === null ? '' : r.persen]).join(';')));
+    nama = `rekap-sholat-${rekap.dari}_${rekap.sampai}${kls}.csv`;
   }
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click();
@@ -1234,6 +1661,7 @@ $('manualForm').addEventListener('submit', e => {
   if (!s) { const m = S.siswa.filter(x => x.nama.toLowerCase().includes(v.toLowerCase())); if (m.length === 1) s = m[0]; }
   if (!s) { toast('Siswa tidak ditemukan. Pilih dari daftar.'); return; }
   const tanggal = $('mTgl').value || S.hari.tanggal, jam = $('mJam').value, jenis = $('mJenis').value;
+  if (jenis === 'SHOLAT') { manualSholat(s, tanggal, jam); return; }
   if (tanggal === S.hari.tanggal && !jam && !S.online) { const m = S.mode; S.mode = jenis; proses(s.token); S.mode = m; $('manualInp').value = ''; return; }
   if (tanggal !== S.hari.tanggal && !jam) { toast('Untuk tanggal yang sudah lewat, isi jamnya dulu'); $('mJam').focus(); return; }
   $('mBtn').disabled = true;
@@ -1251,22 +1679,34 @@ document.querySelectorAll('#lgPeran button').forEach(b => b.onclick = () => { pi
 let jenisIzin = 'Izin';
 document.querySelectorAll('#iJenis button').forEach(b => b.onclick = () => {
   jenisIzin = b.dataset.j; document.querySelectorAll('#iJenis button').forEach(x => x.classList.toggle('on', x === b));
+  $('iJamWrap').classList.toggle('hide', jenisIzin !== 'PulangAwal');
 });
 $('izinForm').addEventListener('submit', async e => {
   e.preventDefault(); $('iBtn').disabled = true; $('iErr').textContent = '';
   try {
-    const j = await api('izin', { id: $('iSiswa').value, jenis: jenisIzin, tanggal: $('iTanggal').value, catatan: $('iCatatan').value });
-    if (j.tanggal === S.hari.tanggal) { const id = $('iSiswa').value, rec = S.hari.map[id] || { id }; rec.ket = j.keterangan; S.hari.map[id] = rec; }
+    if (jenisIzin === 'PulangAwal' && !$('iJam').value) throw new Error('isi jam pulang');
+    const j = await api('izin', { id: $('iSiswa').value, jenis: jenisIzin, tanggal: $('iTanggal').value, catatan: $('iCatatan').value, jam: $('iJam').value });
+    if (j.tanggal === S.hari.tanggal) { const id = $('iSiswa').value, rec = S.hari.map[id] || { id }; rec.ket = j.keterangan;
+      if (jenisIzin === 'PulangAwal' && rec.jamMasuk && !rec.jamPulang) rec.jamPulang = $('iJam').value + ':00'; S.hari.map[id] = rec; }
     toast(`Tersimpan: ${j.nama} — ${j.keterangan || 'keterangan dihapus'}`); $('iCatatan').value = '';
   } catch (err) { $('iErr').textContent = 'Gagal: ' + err.message; }
   $('iBtn').disabled = false;
 });
 $('rBtn').onclick = tampilRekap; $('rCsv').onclick = unduhCsv;
+document.querySelectorAll('#rJenis button').forEach(b => b.onclick = () => { rekapJenis = b.dataset.j;
+  document.querySelectorAll('#rJenis button').forEach(x => x.classList.toggle('on', x === b)); gantiModeRekap(); });
+document.querySelectorAll('#lokSeg button').forEach(b => b.onclick = () => { S.lokasi = b.dataset.l; LS.set('aq_lok', S.lokasi); sholatUI(); renderCounter(); });
+$('sesiSel').onchange = () => { S.sesiPilih = $('sesiSel').value; renderCounter(); };
+$('mJenis').onchange = () => { const sh = $('mJenis').value === 'SHOLAT'; $('mSholatRow').classList.toggle('hide', !sh);
+  $('mInfo').textContent = sh ? 'Untuk siswa yang lupa scan di mushola / udzur. Jam kosong = jam sekarang (tanggal lalu = jam mulai sesi).' : 'Jam kosong = jam sekarang. Ganti tanggal untuk mengisi absen hari yang terlewat. Tercatat di Log sebagai input manual.'; };
+$('lbForm').addEventListener('submit', tambahLibur);
+$('jsBtn').onclick = simpanJadwal;
 document.querySelectorAll('#rMode button').forEach(b => b.onclick = () => gantiModeRekap(b.dataset.m));
 $('logout').onclick = $('hLogout').onclick = () => { if (confirm('Keluar dari aplikasi?')) logout(); };
 window.addEventListener('online', flush);
 
 function tick() { const w = wib(nowMs()); $('hJam').textContent = w.jam;
+  if (w.jam.slice(6) === '00' && S.lokasi === 'MUSHOLA') sholatUI();
   $('hTanggal').textContent = tglPanjang(w) + (S.semester ? ' · ' + S.semester + ' ' + S.tahunAjaran : ''); }
 tick(); setInterval(tick, 1000);
 setInterval(flush, 8000);
