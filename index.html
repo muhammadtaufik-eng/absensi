@@ -243,7 +243,7 @@
       <div class="card">
         <div class="seg hide" id="lokSeg" style="margin-bottom:8px">
           <button data-l="GERBANG" class="on">🚪 Gerbang</button>
-          <button data-l="MUSHOLA">🕌 Mushola</button>
+          <button data-l="MUSHOLA">🕌 Masjid</button>
         </div>
         <div id="gerbangBox">
           <div class="seg" id="modeSeg">
@@ -1698,7 +1698,7 @@ document.querySelectorAll('#rJenis button').forEach(b => b.onclick = () => { rek
 document.querySelectorAll('#lokSeg button').forEach(b => b.onclick = () => { S.lokasi = b.dataset.l; LS.set('aq_lok', S.lokasi); sholatUI(); renderCounter(); });
 $('sesiSel').onchange = () => { S.sesiPilih = $('sesiSel').value; renderCounter(); };
 $('mJenis').onchange = () => { const sh = $('mJenis').value === 'SHOLAT'; $('mSholatRow').classList.toggle('hide', !sh);
-  $('mInfo').textContent = sh ? 'Untuk siswa yang lupa scan di mushola / udzur. Jam kosong = jam sekarang (tanggal lalu = jam mulai sesi).' : 'Jam kosong = jam sekarang. Ganti tanggal untuk mengisi absen hari yang terlewat. Tercatat di Log sebagai input manual.'; };
+  $('mInfo').textContent = sh ? 'Untuk siswa yang lupa scan di masjid / udzur. Jam kosong = jam sekarang (tanggal lalu = jam mulai sesi).' : 'Jam kosong = jam sekarang. Ganti tanggal untuk mengisi absen hari yang terlewat. Tercatat di Log sebagai input manual.'; };
 $('lbForm').addEventListener('submit', tambahLibur);
 $('jsBtn').onclick = simpanJadwal;
 document.querySelectorAll('#rMode button').forEach(b => b.onclick = () => gantiModeRekap(b.dataset.m));
