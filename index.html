@@ -417,6 +417,18 @@
           <input class="inp" id="aTA" placeholder="2026/2027" inputmode="numeric" maxlength="9">
           <button class="btn" id="aSemBtn" type="button">Simpan</button>
         </div>
+        <div class="admin-sec" id="jamSec">
+          <h3>⏰ Jam sekolah</h3>
+          <div class="mini-form">
+            <label style="flex:1;margin:0">Batas terlambat<input class="inp" type="time" id="jmTelat"></label>
+            <label style="flex:1;margin:0">Mulai scan pulang<input class="inp" type="time" id="jmPulang"></label>
+          </div>
+          <div class="mini-form">
+            <label style="flex:1;margin:0">Mulai pulang khusus Jumat <small>(kosong = sama)</small><input class="inp" type="time" id="jmJumat"></label>
+          </div>
+          <button class="btn block" id="jmBtn" type="button">Simpan jam sekolah</button>
+          <p class="muted" style="margin:6px 0 0">Scan masuk setelah batas terlambat = Terlambat. Mode Otomatis: mulai jam pulang, scan = Pulang. Berlaku di semua HP dalam ±1 menit.</p>
+        </div>
         <div class="admin-sec" id="jsSec">
           <h3>🕌 Jadwal sholat & aturan</h3>
           <label class="chk"><input type="checkbox" id="jsAktif"> Fitur absen sholat aktif</label>
@@ -728,7 +740,7 @@ async function flush() {
 }
 async function syncHari() {
   if (S.queue.length || !S.pin) return;
-  try { const j = await api('hariIni'); S.skew = j.waktuServer - Date.now(); setHari(j.hari); if (j.sholatRec) setSholat(j.sholatRec); if (j.sholat) { S.sholatCfg = j.sholat; S.libur = j.libur || S.libur; sholatUI(); renderLibur(); } S.petugasHari = j.petugas || []; setOnline(true);
+  try { const j = await api('hariIni'); S.skew = j.waktuServer - Date.now(); setHari(j.hari); if (j.sholatRec) setSholat(j.sholatRec); if (j.aturan) S.aturan = j.aturan; if (j.sholat) { S.sholatCfg = j.sholat; S.libur = j.libur || S.libur; sholatUI(); renderLibur(); } S.petugasHari = j.petugas || []; setOnline(true);
     if (S.tab === 'hari') renderHari(); if (S.tab === 'siswa') renderSiswa(); }
   catch (e) { setOnline(false); }
 }
@@ -1090,7 +1102,7 @@ function isiAdmin() {
   if (!$('aBln').value) $('aBln').value = tg.slice(0, 7);
   $('aSmt').innerHTML = $('rSemester').innerHTML;
   lingkupUI();
-  renderJadwal();
+  renderJadwal(); renderJam();
 }
 function lingkupUI() {
   const v = $('aLingkup').value;
@@ -1565,6 +1577,24 @@ async function simpanJadwal() {
   $('jsBtn').disabled = false;
 }
 
+/* jam sekolah (admin) */
+const jam2 = x => { const m = String(x || '').match(/(\d{1,2})[:.](\d{2})/); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; };
+function renderJam() {
+  $('jmTelat').value = jam2(S.aturan.BATAS_TERLAMBAT); $('jmPulang').value = jam2(S.aturan.JAM_PULANG_MULAI); $('jmJumat').value = jam2(S.aturan.JAM_PULANG_MULAI_JUMAT);
+}
+async function simpanJam() {
+  const bt = $('jmTelat').value, pm = $('jmPulang').value, pj = $('jmJumat').value;
+  if (!bt || !pm) { toast('Isi batas terlambat dan jam mulai pulang'); return; }
+  const ashar = (S.sholatCfg.sesi || []).find(x => x.kode === 'ASHAR');
+  if (S.sholatCfg.aktif && ashar && toMinJ(pm) < toMinJ(ashar.selesai) &&
+      !confirm(`Jam mulai pulang (${pm}) lebih awal dari selesai sholat Ashar (${ashar.selesai}).\nSiswa bisa tercatat pulang sebelum sholat Ashar. Tetap simpan?`)) return;
+  $('jmBtn').disabled = true;
+  try { const j = await api('setJamSekolah', { batasTerlambat: bt, pulangMulai: pm, pulangJumat: pj });
+    S.aturan = j.aturan; renderJam(); toast(`✅ Tersimpan: terlambat setelah ${bt}, pulang mulai ${pm}${pj ? ', Jumat ' + pj : ''}`); }
+  catch (e) { toast('Gagal: ' + e.message); }
+  $('jmBtn').disabled = false;
+}
+
 /* rekap sholat */
 let rekapJenis = 'hadir', sholatFilter = 'T';
 async function tampilRekapSholat() {
@@ -1732,7 +1762,7 @@ $('sesiSel').onchange = () => { S.sesiPilih = $('sesiSel').value; renderCounter(
 $('mJenis').onchange = () => { const sh = $('mJenis').value === 'SHOLAT'; $('mSholatRow').classList.toggle('hide', !sh);
   $('mInfo').textContent = sh ? 'Untuk siswa yang lupa scan di masjid / udzur. Jam kosong = jam sekarang (tanggal lalu = jam mulai sesi).' : 'Jam kosong = jam sekarang. Ganti tanggal untuk mengisi absen hari yang terlewat. Tercatat di Log sebagai input manual.'; };
 $('lbForm').addEventListener('submit', tambahLibur);
-$('jsBtn').onclick = simpanJadwal;
+$('jsBtn').onclick = simpanJadwal; $('jmBtn').onclick = simpanJam;
 document.querySelectorAll('#rMode button').forEach(b => b.onclick = () => gantiModeRekap(b.dataset.m));
 $('logout').onclick = $('hLogout').onclick = () => { if (confirm('Keluar dari aplikasi?')) logout(); };
 window.addEventListener('online', flush);
