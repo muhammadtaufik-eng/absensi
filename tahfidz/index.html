@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tahfidz SMA</title>
+<meta name="theme-color" content="#0f5b52">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="../config.js"></script>
+<style>
+  :root{--hijau:#0f5b52;--hijau2:#137a6c;--bg:#f3f5f4;--card:#fff;--ink:#13211f;--mute:#687773;--line:#e2e8e6;
+    --ok:#16a34a;--warn:#d97706;--red:#dc2626;--blue:#2563eb;--emas:#b7791f;--soft:#e7f3f0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,select,textarea{font:inherit}
+  .hide{display:none!important}
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--hijau),var(--hijau2))}
+  .lbox{background:#fff;border-radius:18px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center}
+  .lbox img{width:80px;height:80px;object-fit:contain}
+  .lbox h1{margin:6px 0 2px;font-size:22px}
+  .lbox p{margin:0 0 16px;color:var(--mute);font-size:14px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 6px;text-align:left}
+  .inp{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff;outline:none}
+  .inp:focus{border-color:var(--hijau2)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:0;background:var(--hijau);color:#fff;font-weight:700;cursor:pointer}
+  .btn.block{width:100%;margin-top:16px}
+  .btn.ghost{background:#eaf0ee;color:var(--ink)}
+  .btn.red{background:#fde8e8;color:var(--red)}
+  .btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+  .btn:disabled{opacity:.5}
+  .err{color:var(--red);font-size:14px;margin-top:10px;min-height:1em}
+  header{position:sticky;top:0;z-index:5;background:var(--hijau);color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .hl{display:flex;align-items:center;gap:10px;min-width:0}
+  .hl img{width:38px;height:38px;object-fit:contain}
+  .ttl{font-weight:800;font-size:16px;line-height:1.15}
+  .sub{font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  main{padding:14px 14px 96px;max-width:680px;margin:0 auto}
+  .card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(16,24,40,.06);margin-bottom:12px}
+  .card h3{margin:0 0 10px;font-size:15.5px}
+  .muted{color:var(--mute);font-size:13px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px;padding-bottom:max(6px,env(safe-area-inset-bottom));z-index:6}
+  nav button{flex:1;background:none;border:0;color:var(--mute);font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;cursor:pointer}
+  nav button svg{width:24px;height:24px}
+  nav button.on{color:var(--hijau)}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink)}
+  .chip.on{background:var(--hijau);border-color:var(--hijau);color:#fff}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .seg button{border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:9px 4px;font-weight:700;font-size:13.5px;cursor:pointer}
+  .seg button.on{background:var(--soft);border-color:var(--hijau2);color:var(--hijau)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--soft);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
+  .stat b{display:block;font-size:22px;color:var(--hijau)}
+  .stat span{font-size:12px;color:var(--mute)}
+  .stat.warn b{color:var(--warn)}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .row:last-child{border-bottom:0}
+  .row .nm{font-weight:700;font-size:14.5px}
+  .row .ds{font-size:12.5px;color:var(--mute)}
+  .row .grow{flex:1;min-width:0}
+  .av{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--hijau);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}
+  .badge{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;background:#eef2f1;color:var(--mute);white-space:nowrap}
+  .b-ok{background:#dcfce7;color:#166534}.b-warn{background:#fef3c7;color:#92400e}.b-red{background:#fee2e2;color:#991b1b}.b-blue{background:#dbeafe;color:#1e40af}
+  .bar{height:8px;border-radius:9px;background:#e8eeec;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .juzgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .juz{border:1.5px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+  .juz b{display:block;font-size:13px}
+  .juz small{color:var(--mute);font-size:11.5px}
+  .juz.done{border-color:#86efac;background:#f0fdf4}
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:5px 5px;text-align:center;white-space:nowrap}
+  .tbl th{background:#f1f6f4;font-size:11.5px}
+  .tbl td.l{text-align:left;white-space:normal;min-width:120px}
+  .tbl tr.click{cursor:pointer}
+  .tbl tr.click:hover td{background:#f8fbfa}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .ck{color:var(--ok);font-weight:900}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .sheet .pan{background:var(--bg);width:100%;max-width:680px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 30px}
+  .shead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .shead h2{margin:0;font-size:18px}
+  .x{background:#e4ebe9;border:0;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer}
+  .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#13211f;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+  .toast.bad{background:var(--red)}
+  .hint{background:var(--soft);border-radius:11px;padding:9px 11px;font-size:13px;color:var(--hijau);margin-top:10px}
+  .hist{font-size:13px}
+  .hist .it{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .hist .it:last-child{border-bottom:0}
+  .jn{font-weight:800;font-size:11px;border-radius:7px;padding:2px 6px;flex:none}
+  .jn-H{background:#dcfce7;color:#166534}.jn-B{background:#dbeafe;color:#1e40af}.jn-T{background:#fef3c7;color:#92400e}.jn-M{background:#ede9fe;color:#5b21b6}
+  .del{margin-left:auto;background:none;border:0;color:var(--red);font-size:12.5px;cursor:pointer;flex:none}
+  .flex{display:flex;gap:8px;align-items:center}
+  .sp{justify-content:space-between}
+  .empty{color:var(--mute);text-align:center;padding:18px 6px;font-size:14px}
+  .ayat{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+  .ayat span{color:var(--mute)}
+  .mini{font-size:12px}
+  @media print{nav,header,.noprint{display:none!important}main{padding:0}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="lbox">
+    <img src="../logo-256.png" alt="">
+    <h1>Tahfidz SMA</h1>
+    <p id="lgSek">Rekap hafalan Al-Qur'an siswa</p>
+    <label for="lgPin">PIN Ustadz</label>
+    <input id="lgPin" class="inp" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN">
+    <button id="lgBtn" class="btn block">Masuk</button>
+    <div id="lgErr" class="err"></div>
+  </div>
+</section>
+
+<section id="app" class="hide">
+  <header>
+    <div class="hrow">
+      <div class="hl"><img src="../logo-256.png" alt=""><div style="min-width:0"><div class="ttl">Tahfidz SMA</div><div class="sub" id="hUst"></div></div></div>
+      <button class="btn sm ghost" id="btnSync" title="Muat ulang">↻</button>
+    </div>
+  </header>
+  <main>
+    <div id="tab-beranda"></div>
+    <div id="tab-setoran" class="hide"></div>
+    <div id="tab-rekap" class="hide"></div>
+    <div id="tab-lain" class="hide"></div>
+  </main>
+  <nav>
+    <button data-tab="beranda" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</button>
+    <button data-tab="setoran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M9 8h6M9 12h6"/></svg>Setoran</button>
+    <button data-tab="rekap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Rekap</button>
+    <button data-tab="lain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Lainnya</button>
+  </nav>
+</section>
+
+<div id="sheet" class="sheet hide"><div class="pan" id="sheetPan"></div></div>
+
+<script id="core">
+/* ====== DATA AL-QUR'AN (114 surat, 6236 ayat, 30 juz) ====== */
+const AYAT = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const SURAT = "Al-Fatihah|Al-Baqarah|Ali 'Imran|An-Nisa'|Al-Ma'idah|Al-An'am|Al-A'raf|Al-Anfal|At-Taubah|Yunus|Hud|Yusuf|Ar-Ra'd|Ibrahim|Al-Hijr|An-Nahl|Al-Isra'|Al-Kahf|Maryam|Taha|Al-Anbiya'|Al-Hajj|Al-Mu'minun|An-Nur|Al-Furqan|Asy-Syu'ara'|An-Naml|Al-Qasas|Al-'Ankabut|Ar-Rum|Luqman|As-Sajdah|Al-Ahzab|Saba'|Fatir|Yasin|As-Saffat|Sad|Az-Zumar|Gafir|Fussilat|Asy-Syura|Az-Zukhruf|Ad-Dukhan|Al-Jasiyah|Al-Ahqaf|Muhammad|Al-Fath|Al-Hujurat|Qaf|Az-Zariyat|At-Tur|An-Najm|Al-Qamar|Ar-Rahman|Al-Waqi'ah|Al-Hadid|Al-Mujadilah|Al-Hasyr|Al-Mumtahanah|As-Saff|Al-Jumu'ah|Al-Munafiqun|At-Tagabun|At-Talaq|At-Tahrim|Al-Mulk|Al-Qalam|Al-Haqqah|Al-Ma'arij|Nuh|Al-Jinn|Al-Muzzammil|Al-Muddassir|Al-Qiyamah|Al-Insan|Al-Mursalat|An-Naba'|An-Nazi'at|'Abasa|At-Takwir|Al-Infitar|Al-Mutaffifin|Al-Insyiqaq|Al-Buruj|At-Tariq|Al-A'la|Al-Gasyiyah|Al-Fajr|Al-Balad|Asy-Syams|Al-Lail|Ad-Duha|Asy-Syarh|At-Tin|Al-'Alaq|Al-Qadr|Al-Bayyinah|Az-Zalzalah|Al-'Adiyat|Al-Qari'ah|At-Takasur|Al-'Asr|Al-Humazah|Al-Fil|Quraisy|Al-Ma'un|Al-Kausar|Al-Kafirun|An-Nasr|Al-Lahab|Al-Ikhlas|Al-Falaq|An-Nas".split('|');
+const JUZ_AWAL = [[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+const OFF = [0]; AYAT.forEach((n, i) => OFF.push(OFF[i] + n));
+const TOTAL = OFF[114];
+const idx = (s, a) => OFF[s - 1] + a - 1;
+const JIDX = JUZ_AWAL.map(([s, a]) => idx(s, a)).concat([TOTAL]);
+const juzRange = j => [JIDX[j - 1], JIDX[j]];
+function juzDari(s, a) { const i = idx(s, a || 1); for (let j = 30; j >= 1; j--) if (i >= JIDX[j - 1]) return j; return 1; }
+/** surat (nomor) yang ada di juz j, terurut mundur (besar → kecil) */
+function suratDiJuz(j) { const [a, b] = juzRange(j), out = []; for (let s = 114; s >= 1; s--) { if (OFF[s - 1] < b && OFF[s] > a) out.push(s); } return out; }
+const JENIS = { H: 'Hafalan', B: 'Binnadzor', T: "Tasmi'", M: "Muroja'ah" };
+
+/* setoran: [id, tanggal, idSiswa, jenis, juz, surat, dari, sampai, catatan, sumber] */
+function cakupan(rows, jenis) {
+  const c = new Uint8Array(TOTAL);
+  rows.forEach(r => {
+    if (r[3] !== jenis) return;
+    if (r[5]) { const a = idx(r[5], r[6] || 1), b = idx(r[5], r[7] || AYAT[r[5] - 1]); c.fill(1, a, b + 1); }
+    else if (r[4]) { const [a, b] = juzRange(r[4]); c.fill(1, a, b); }
+  });
+  return c;
+}
+function hitung(c, a, b) { let n = 0; for (let i = a; i < b; i++) n += c[i]; return n; }
+function persenJuz(c, j) { const [a, b] = juzRange(j); return hitung(c, a, b) / (b - a); }
+function suratSelesai(c, s) { return hitung(c, OFF[s - 1], OFF[s]) === AYAT[s - 1]; }
+/** posisi = setoran terakhir jenis ini */
+function terakhir(rows, jenis) { let t = null; rows.forEach(r => { if (r[3] === jenis && (!t || r[1] >= t[1])) t = r; }); return t; }
+function teksRow(r) {
+  if (!r) return '';
+  if (r[3] === 'T' || !r[5]) return 'Juz ' + r[4] + (r[3] === 'T' ? '' : ' (seluruh)');
+  const n = AYAT[r[5] - 1];
+  return SURAT[r[5] - 1] + (r[6] === 1 && r[7] === n ? ' (1 surat)' : ' ' + r[6] + '–' + r[7]);
+}
+function teksPosisi(r) {
+  if (!r) return '';
+  if (!r[5]) return 'Juz ' + r[4] + ' ✓';
+  return SURAT[r[5] - 1] + (r[7] >= AYAT[r[5] - 1] ? ' ✓' : ' ' + r[7]);
+}
+/** saran setoran berikutnya (urutan mundur: An-Nas → An-Naba', lalu Al-Mursalat → Al-Mulk, dst.) */
+function saran(rows, jenis) {
+  const c = cakupan(rows, jenis), t = terakhir(rows, jenis);
+  if (t && t[5] && !suratSelesai(c, t[5])) {
+    let a = 1; while (a <= AYAT[t[5] - 1] && c[idx(t[5], a)]) a++;
+    if (a <= AYAT[t[5] - 1]) return { s: t[5], dari: a };
+  }
+  for (let j = 30; j >= 1; j--) for (const s of suratDiJuz(j)) {
+    if (!suratSelesai(c, s)) { let a = 1; while (c[idx(s, a)]) a++; return { s, dari: a }; }
+  }
+  return { s: 114, dari: 1 };
+}
+function sampaiDefault(s, dari) { const n = AYAT[s - 1]; return n - dari < 12 ? n : Math.min(n, dari + 9); }
+function tingkat(kelas) { const m = String(kelas).match(/^(\d+)/); return m ? +m[1] : 0; }
+function juzTarget(kelas, target) { const t = +(target || {})[tingkat(kelas)] || 30; const out = []; for (let j = 30; j >= t; j--) out.push(j); return out; }
+function persenTarget(c, kelas, target) { let n = 0, d = 0; juzTarget(kelas, target).forEach(j => { const [a, b] = juzRange(j); n += hitung(c, a, b); d += b - a; }); return d ? n / d : 0; }
+
+/* ====== IMPOR EXCEL "Capaian Tahfidz" ====== */
+const norm = x => String(x == null ? '' : x).normalize('NFKC').replace(/ /g, ' ').trim();
+function kunciSurat(x) {
+  let k = String(x).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[`'’‘ʼ]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  k = k.replace(/^(al|an|at|ar|as|asy|ash|ad|az|adz|ath|ats|ay|a|ali)\s+(?=\S{3,})/, m => m.trim() === 'ali' ? 'ali ' : '');
+  k = k.replace(/^(al|an|at|ar|as|asy|ad|az)-?/, x => k.length > 5 ? '' : x);
+  return k.replace(/\s/g, '').replace(/th/g, 't').replace(/dh/g, 'd').replace(/dz/g, 'z').replace(/ts/g, 's').replace(/sy/g, 's').replace(/sh/g, 's')
+    .replace(/gh/g, 'g').replace(/kh/g, 'k').replace(/q/g, 'k').replace(/o/g, 'a').replace(/e/g, 'i').replace(/y/g, 'i').replace(/w/g, 'u').replace(/(.)\1+/g, '$1');
+}
+const ALIAS = { insirah: 94, insiroj: 94, alamnasrah: 94, nasrah: 94, kiamat: 75, kiamah: 75, takasur: 102, takasgusr: 102, dahr: 76, mumin: 40, gafir: 40, tabarak: 67, amma: 78, kursi: 2, ikra: 96, jumah: 62, hamim: 41, alimran: 3, imran: 3, imron: 3, alimron: 3, nisa: 4, baharah: 2, takabun: 64, tahabun: 64, tagabun: 64, hasr: 59, mutafifin: 83, mutafin: 83, mudasir: 74, insan: 76 };
+let _kunci;
+function lev(a, b) { const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
+function cariSurat(teks) {
+  if (!_kunci) _kunci = SURAT.map(kunciSurat);
+  if (/^(al|an|at|ar|as|asy|ad|az|surat|surah|qs)?\.?$/i.test(norm(teks).replace(/\s+/g, ''))) return 0;
+  const k = kunciSurat(teks);
+  if (k.length < 3) return 0;
+  if (ALIAS[k]) return ALIAS[k];
+  let best = 0, bd = 99;
+  _kunci.forEach((s, i) => { const d = lev(k, s); if (d < bd || (d === bd && i + 1 > best)) { bd = d; best = i + 1; } });
+  Object.keys(ALIAS).forEach(a => { const d = lev(k, a); if (d < bd) { bd = d; best = ALIAS[a]; } });
+  return bd <= Math.max(1, Math.floor(k.length / 3)) ? best : 0;
+}
+const isV = x => /^(v+|✓|√|selesai|khatam)\.?$/i.test(norm(x).replace(/\s/g, ''));
+/** urai teks seperti "naziat 25", "al mulk ayat 14", "jumah v", "nuh selesai" */
+function uraiSurat(x) {
+  let t = norm(x).toLowerCase().replace(/\.+/g, ' ').trim();
+  if (!t) return null;
+  let full = false;
+  if (/\bselesai\b/.test(t)) { full = true; t = t.replace(/\bselesai\b/, ''); }
+  const mv = t.match(/^(.*?[a-z])\s*v$/); if (mv && cariSurat(mv[1])) { full = true; t = mv[1]; }
+  const m = t.match(/(\d+)\s*$/), ayat = m ? +m[1] : 0;
+  const nama = t.replace(/(\d+)\s*$/, '').replace(/\bayat\b/, '').trim();
+  const s = cariSurat(nama);
+  if (!s) return { gagal: norm(x) };
+  return { s, ayat: full ? 0 : Math.min(ayat, AYAT[s - 1]) };
+}
+/** Item setoran untuk posisi "sampai surat s ayat a" pada urutan mundur. */
+function itemPosisi(jenis, p, cek) {
+  const out = [], n = AYAT[p.s - 1];
+  if (p.s >= 58) {
+    const j = juzDari(p.s, 1);
+    for (let jj = 30; jj > j; jj--) out.push({ jenis, juz: jj });
+    suratDiJuz(j).filter(s => s > p.s).forEach(s => out.push({ jenis, surat: s, dari: 1, sampai: AYAT[s - 1] }));
+  } else cek.push(SURAT[p.s - 1] + ' di luar juz 28–30: hanya surat itu yang dicatat');
+  out.push({ jenis, surat: p.s, dari: 1, sampai: p.ayat || n });
+  return out;
+}
+function uraiBagian(jenis, sel, cek) {
+  const juzCol = { 30: norm(sel[0]), 29: norm(sel[1]), 28: norm(sel[2]) };
+  let surat = norm(sel[3]);
+  const items = [];
+  // kolom tertukar: SURAT berisi angka, kolom juz berisi nama surat
+  if (/^\d+$/.test(surat)) for (const J of [30, 29, 28]) if (/[a-z]{3,}/i.test(juzCol[J])) { surat = juzCol[J] + ' ' + surat; juzCol[J] = ''; cek.push('kolom tertukar diperbaiki'); break; }
+  for (const J of [30, 29, 28]) {
+    const v = juzCol[J]; if (!v) continue;
+    if (isV(v)) items.push({ jenis, juz: J });
+    else if (/^(juz\s*)?\d+$/i.test(v)) { const n = +v.match(/\d+/)[0]; if (n !== J) cek.push('tertulis juz ' + n + ' di kolom juz ' + J); }
+    else if (!surat) surat = v; else cek.push('isi tidak dikenali: "' + v + '"');
+  }
+  if (surat && !isV(surat) && !/^\d+x$/i.test(surat)) {
+    const p = uraiSurat(surat);
+    if (!p || p.gagal) cek.push('surat tidak dikenali: "' + surat + '"');
+    else items.push(...itemPosisi(jenis, p, cek));
+  }
+  return items;
+}
+/** wbRows: {namaSheet: [[...baris]]} → [{kelas, nama, items, cek}] */
+function uraiExcel(wbRows) {
+  const hasil = [];
+  Object.keys(wbRows).forEach(sn => {
+    const rows = wbRows[sn];
+    let kelas = norm((rows[2] || [])[1]).toUpperCase().replace(/\s/g, '') || norm(sn).toUpperCase().replace(/\s/g, '');
+    if (!/^1[0-2][A-Z]$/.test(kelas)) kelas = norm(sn).toUpperCase().replace(/\s/g, '');
+    const h = rows.findIndex(r => /juz\s*30/i.test(norm(r[2])));
+    if (h < 0) return;
+    const head = rows.slice(0, h).map(r => r.map(norm).join(' ')).join(' ').toLowerCase();
+    const judulT = rows.slice(0, h).map(r => norm(r[10]).toLowerCase()).join(' ');
+    const tAsMuroj = /mur[oiua]j/.test(judulT) && !/tasm/.test(judulT);
+    for (let i = h + 1; i < rows.length; i++) {
+      const r = (rows[i] || []).map(norm); const nama = r[1];
+      if (!nama || /^\d+$/.test(nama)) continue;
+      const cek = [], items = [];
+      items.push(...uraiBagian('B', r.slice(2, 6), cek));
+      const hf = r.slice(6, 10);
+      // nama surat bergeser ke kolom tasmi' → anggap posisi hafalan
+      if (!hf[3]) for (const k of [10, 11, 12]) if (/[a-z]{3,}/i.test(r[k]) && uraiSurat(r[k]) && !uraiSurat(r[k]).gagal) { hf[3] = r[k]; r[k] = ''; cek.push('surat hafalan tertulis di kolom tasmi\''); break; }
+      items.push(...uraiBagian('H', hf, cek));
+      for (const [k, J] of [[10, 30], [11, 29], [12, 28]]) {
+        const v = r[k]; if (!v) continue;
+        if (isV(v) || /^\d+$/.test(v)) items.push({ jenis: tAsMuroj ? 'M' : 'T', juz: /^\d+$/.test(v) && +v >= 1 && +v <= 30 ? +v : J });
+        else cek.push('kolom tasmi\' tidak dikenali: "' + v + '"');
+      }
+      if (r[13] && !/^\d+x$/i.test(r[13]) && !isV(r[13])) cek.push('kolom tasmi\' SURAT diabaikan: "' + r[13] + '"');
+      if (r[14] && !isV(r[14])) {
+        const p = uraiSurat(r[14]);
+        if (!p || p.gagal) cek.push('muroja\'ah tidak dikenali: "' + r[14] + '"');
+        else items.push({ jenis: 'M', surat: p.s, dari: 1, sampai: p.ayat || AYAT[p.s - 1] });
+      }
+      hasil.push({ kelas, nama, items, cek });
+    }
+  });
+  return hasil;
+}
+const kunciNama = x => norm(x).toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+function cocokkanSiswa(hasil, siswa) {
+  const byK = siswa.map(s => ({ s, k: kunciNama(s[1]), t: new Set(kunciNama(s[1]).split(' ')) }));
+  hasil.forEach(h => {
+    const k = kunciNama(h.nama), t = k.split(' ');
+    let m = byK.filter(x => x.k === k && x.s[2] === h.kelas)[0] || byK.filter(x => x.k === k)[0];
+    if (!m) {
+      let best = null, bs = 0;
+      byK.forEach(x => { if (x.s[2] !== h.kelas) return; const sama = t.filter(w => x.t.has(w)).length; const sk = sama / Math.max(t.length, x.t.size); if (sk > bs) { bs = sk; best = x; } });
+      if (best && bs >= 0.6) m = best;
+    }
+    h.siswa = m ? m.s : null;
+  });
+  return hasil;
+}
+if (typeof module !== 'undefined') module.exports = { AYAT, SURAT, JUZ_AWAL, juzDari, suratDiJuz, cakupan, persenJuz, saran, uraiExcel, cocokkanSiswa, cariSurat, uraiSurat, teksPosisi, persenTarget, terakhir };
+</script>
+
+<script>
+const API = (window.ABSENSI_CONFIG || {}).API_URL || '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const S = { pin: LS.get('thf_pin', ''), siswa: [], setoran: [], peng: { target: {} }, tab: 'beranda', kelas: LS.get('thf_kelas', ''), rekapKelas: '', rekapMode: 'tabel', cari: '' };
+
+function perangkatId() { let d = LS.get('thf_dev', ''); if (!d) { d = 'T' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); LS.set('thf_dev', d); } return d; }
+async function api(action, data) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ app: 'tahfidz', action, pin: S.pin, perangkatId: perangkatId() }, data || {})) });
+  const j = await res.json();
+  if (!j.ok && (j.code === 'PIN' || j.code === 'KUNCI') && action !== 'boot') { keluar(j.error); throw new Error(j.error); }
+  return j;
+}
+function toast(m, bad) { const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4200 : 2400); }
+const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const selisihHari = t => Math.round((new Date(hariIni() + 'T00:00:00') - new Date(t + 'T00:00:00')) / 864e5);
+const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const tglPendek = t => { const [y, m, d] = t.split('-'); return +d + ' ' + BLN[+m - 1] + (y !== hariIni().slice(0, 4) ? ' ' + y : ''); };
+const inisial = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const pct = x => Math.round(x * 100) + '%';
+
+/* ---------- data ---------- */
+function terapkan(j) {
+  S.siswa = j.siswa.slice().sort((a, b) => a[2].localeCompare(b[2]) || a[1].localeCompare(b[1], 'id'));
+  S.setoran = j.setoran.map(r => [r[0], r[1], r[2], r[3], +r[4] || 0, +r[5] || 0, +r[6] || 0, +r[7] || 0, r[8] || '', r[9] || '']);
+  S.peng = j.pengaturan; S.sekolah = j.sekolah; S.semester = j.semester; S.ta = j.tahunAjaran;
+  S.kelasList = [...new Set(S.siswa.map(s => s[2]))].sort();
+  if (!S.kelasList.includes(S.kelas)) S.kelas = S.kelasList[0] || '';
+  if (!S.kelasList.includes(S.rekapKelas)) S.rekapKelas = S.kelas;
+  indeks();
+}
+function indeks() { S.per = {}; S.setoran.forEach(r => (S.per[r[2]] = S.per[r[2]] || []).push(r)); }
+const rowsSiswa = id => S.per[id] || [];
+const siswaById = id => S.siswa.find(s => s[0] === id);
+function setorTerakhir(id) { let t = ''; rowsSiswa(id).forEach(r => { if (r[9] !== 'impor' && r[1] > t) t = r[1]; }); return t; }
+function belumSetor() { const b = +S.peng.batasHari || 7; return S.siswa.filter(s => { const t = setorTerakhir(s[0]); return !t || selisihHari(t) >= b; }); }
+
+async function muat(login) {
+  const j = await api('boot', login ? { login: true } : {});
+  if (!j.ok) throw new Error(j.error || 'Gagal memuat');
+  terapkan(j); LS.set('thf_cache', j);
+}
+
+/* ---------- login ---------- */
+async function masuk() {
+  const pin = $('lgPin').value.trim(); $('lgErr').textContent = '';
+  if (!API || API.indexOf('http') !== 0) { $('lgErr').textContent = 'API_URL belum diisi di config.js'; return; }
+  if (!pin) { $('lgErr').textContent = 'Masukkan PIN.'; return; }
+  $('lgBtn').disabled = true; $('lgBtn').textContent = 'Memeriksa…';
+  S.pin = pin;
+  try { await muat(true); LS.set('thf_pin', pin); tampilApp(); }
+  catch (e) { S.pin = ''; $('lgErr').textContent = e.message === 'Failed to fetch' ? 'Tidak ada koneksi internet.' : e.message; }
+  $('lgBtn').disabled = false; $('lgBtn').textContent = 'Masuk';
+}
+function keluar(pesan) { S.pin = ''; LS.del('thf_pin'); LS.del('thf_cache'); $('app').classList.add('hide'); $('login').classList.remove('hide'); tutupSheet(); $('lgPin').value = ''; $('lgErr').textContent = pesan || ''; }
+function tampilApp() { $('login').classList.add('hide'); $('app').classList.remove('hide'); $('hUst').textContent = S.peng.ustadz + (S.semester ? ' · Smt ' + S.semester : ''); render(); }
+
+/* ---------- navigasi ---------- */
+function bukaTab(t) { S.tab = t; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); ['beranda', 'setoran', 'rekap', 'lain'].forEach(x => $('tab-' + x).classList.toggle('hide', x !== t)); render(); window.scrollTo(0, 0); }
+function render() { ({ beranda: rBeranda, setoran: rSetoran, rekap: rRekap, lain: rLain })[S.tab](); $('hUst').textContent = S.peng.ustadz; }
+function kelasChips(aktif, fn) { return '<div class="chips">' + S.kelasList.map(k => `<button class="chip${k === aktif ? ' on' : ''}" onclick="${fn}('${k}')">${k}</button>`).join('') + '</div>'; }
+
+/* ---------- BERANDA ---------- */
+function rBeranda() {
+  const hi = hariIni(), hari = S.setoran.filter(r => r[1] === hi && r[9] !== 'impor');
+  const siswaHari = new Set(hari.map(r => r[2])).size, bs = belumSetor();
+  let h = `<div class="card"><h3>Hari ini · ${tglPendek(hi)}</h3><div class="stats">
+    <div class="stat" onclick="bukaTab('setoran')"><b>${hari.length}</b><span>setoran</span></div>
+    <div class="stat" onclick="bukaTab('setoran')"><b>${siswaHari}</b><span>siswa setor</span></div>
+    <div class="stat warn" onclick="lihatBelum()"><b>${bs.length}</b><span>belum setor ≥${S.peng.batasHari} hr</span></div></div>
+    <button class="btn block" onclick="bukaTab('setoran')">+ Catat setoran</button></div>`;
+  h += '<div class="card"><h3>Capaian target per kelas</h3>';
+  if (!S.kelasList.length) h += '<div class="empty">Belum ada data siswa SMA.</div>';
+  S.kelasList.forEach(k => {
+    const ss = S.siswa.filter(s => s[2] === k);
+    const rata = ss.reduce((a, s) => a + persenTarget(cakupan(rowsSiswa(s[0]), 'H'), k, S.peng.target), 0) / (ss.length || 1);
+    const tj = S.peng.target[tingkat(k)];
+    h += `<div class="row" onclick="S.rekapKelas='${k}';S.rekapMode='tabel';bukaTab('rekap')"><div class="av">${k}</div><div class="grow"><div class="flex sp"><span class="nm">Kelas ${k}</span><span class="mini muted">target s/d juz ${tj} · ${pct(rata)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct(rata)}"></i></div></div></div>`;
+  });
+  h += '</div>';
+  h += '<div class="card"><h3>Setoran hari ini</h3>' + (hari.length ? '<div class="hist">' + hari.slice().reverse().map(r => itemHist(r, true)).join('') + '</div>' : '<div class="empty">Belum ada setoran hari ini.</div>') + '</div>';
+  $('tab-beranda').innerHTML = h;
+}
+function itemHist(r, denganNama) {
+  const s = siswaById(r[2]);
+  return `<div class="it"><span class="jn jn-${r[3]}">${JENIS[r[3]]}</span><div style="min-width:0">${denganNama && s ? '<b onclick="bukaSiswa(\'' + r[2] + '\')" style="cursor:pointer">' + esc(s[1]) + '</b> <span class="muted">' + s[2] + '</span><br>' : ''}${esc(teksRow(r))}${r[8] ? ' <span class="muted">· ' + esc(r[8]) + '</span>' : ''}<div class="muted mini">${tglPendek(r[1])}${r[9] === 'impor' ? ' · data awal' : ''}</div></div><button class="del" onclick="hapusSetoran('${r[0]}')">Hapus</button></div>`;
+}
+function lihatBelum() { S.rekapMode = 'belum'; bukaTab('rekap'); }
+
+/* ---------- SETORAN: pilih siswa ---------- */
+function pilihKelas(k) { S.kelas = k; S.rekapKelas = k; LS.set('thf_kelas', k); rSetoran(); }
+function rSetoran() {
+  let h = `<div class="card"><h3>Pilih kelas</h3>${kelasChips(S.kelas, 'pilihKelas')}
+    <input class="inp" id="cari" placeholder="Cari nama siswa…" style="margin-top:10px" value="${esc(S.cari)}" oninput="S.cari=this.value;daftarSiswa()"></div><div class="card" id="dSiswa"></div>`;
+  $('tab-setoran').innerHTML = h; daftarSiswa();
+}
+function daftarSiswa() {
+  const q = S.cari.trim().toLowerCase();
+  const ss = S.siswa.filter(s => q ? s[1].toLowerCase().includes(q) : s[2] === S.kelas);
+  const b = +S.peng.batasHari || 7;
+  $('dSiswa').innerHTML = ss.length ? ss.map(s => {
+    const rows = rowsSiswa(s[0]), t = terakhir(rows, 'H'), ls = setorTerakhir(s[0]);
+    const d = ls ? selisihHari(ls) : null;
+    const badge = d === null ? '<span class="badge b-red">belum pernah</span>' : d === 0 ? '<span class="badge b-ok">hari ini</span>' : d >= b ? `<span class="badge b-warn">${d} hr lalu</span>` : `<span class="badge">${d} hr lalu</span>`;
+    return `<div class="row" onclick="bukaSiswa('${s[0]}')"><div class="av">${esc(inisial(s[1]))}</div><div class="grow"><div class="nm">${esc(s[1])}</div><div class="ds">${q ? s[2] + ' · ' : ''}Hafalan: ${t ? esc(teksPosisi(t)) : '—'}</div></div>${badge}</div>`;
+  }).join('') : '<div class="empty">Tidak ada siswa.</div>';
+}
+
+/* ---------- SISWA: form setoran + profil ---------- */
+let F = {};
+function bukaSiswa(id) {
+  const s = siswaById(id); if (!s) return;
+  F = { id, jenis: F.id === id ? F.jenis : 'H', tanggal: hariIni() };
+  isiSaran(); renderSiswa(); $('sheet').classList.remove('hide'); $('sheetPan').scrollTop = 0;
+}
+function isiSaran() {
+  const rows = rowsSiswa(F.id);
+  if (F.jenis === 'T') { const c = cakupan(rows, 'H'), sudah = new Set(rows.filter(r => r[3] === 'T').map(r => r[4])); let j = 30; for (let x = 30; x >= 1; x--) if (!sudah.has(x)) { j = x; break; } for (let x = 30; x >= 1; x--) if (!sudah.has(x) && persenJuz(c, x) >= 1) { j = x; break; } F.juz = j; return; }
+  const sr = saran(rows, F.jenis); F.surat = sr.s; F.dari = sr.dari; F.sampai = F.jenis === 'M' ? AYAT[sr.s - 1] : sampaiDefault(sr.s, sr.dari);
+  if (F.jenis === 'M') { const t = terakhir(rows, 'M'); const ch = cakupan(rows, 'H'); let s = t && t[5] ? t[5] + 1 : 114; while (s <= 114 && !suratSelesai(ch, s)) s++; if (s > 114) { s = 114; for (let x = 114; x >= 1; x--) if (suratSelesai(ch, x)) { s = x; break; } } F.surat = s; F.dari = 1; F.sampai = AYAT[s - 1]; }
+}
+function opsiSurat(sel) { let o = '', j0 = 0; for (let j = 30; j >= 1; j--) { o += `<optgroup label="Juz ${j}">`; suratDiJuz(j).forEach(s => { o += `<option value="${s}"${s === sel && !j0 ? ' selected' : ''}>${s}. ${SURAT[s - 1]} (${AYAT[s - 1]})</option>`; if (s === sel) j0 = 1; }); o += '</optgroup>'; } return o; }
+function renderSiswa() {
+  const s = siswaById(F.id), rows = rowsSiswa(F.id);
+  const cH = cakupan(rows, 'H'), cB = cakupan(rows, 'B'), tas = new Set(rows.filter(r => r[3] === 'T').map(r => r[4]));
+  const tgt = persenTarget(cH, s[2], S.peng.target), tj = S.peng.target[tingkat(s[2])];
+  const ls = setorTerakhir(F.id);
+  let h = `<div class="shead"><div><h2>${esc(s[1])}</h2><div class="muted">Kelas ${s[2]} · ${ls ? 'setor terakhir ' + tglPendek(ls) : 'belum pernah setor'}</div></div><button class="x" onclick="tutupSheet()">✕</button></div>`;
+  h += `<div class="card"><div class="seg">${'HBTM'.split('').map(j => `<button class="${F.jenis === j ? 'on' : ''}" onclick="gantiJenis('${j}')">${JENIS[j]}</button>`).join('')}</div>`;
+  if (F.jenis === 'T') {
+    h += `<label>Juz yang di-tasmi'-kan</label><select class="inp" id="fJuz">${Array.from({ length: 30 }, (_, i) => 30 - i).map(j => `<option value="${j}"${j === F.juz ? ' selected' : ''}>Juz ${j}${tas.has(j) ? ' — sudah tasmi\'' : persenJuz(cH, j) >= 1 ? ' — hafalan lengkap' : ''}</option>`).join('')}</select>`;
+  } else {
+    h += `<label>Surat</label><select class="inp" id="fSurat" onchange="F.surat=+this.value;F.dari=1;F.sampai=${F.jenis === 'M' ? 'AYAT[F.surat-1]' : 'sampaiDefault(F.surat,1)'};renderSiswa()">${opsiSurat(F.surat)}</select>
+      <label>Ayat</label><div class="ayat"><input class="inp" id="fDari" type="number" inputmode="numeric" min="1" max="${AYAT[F.surat - 1]}" value="${F.dari}"><span>s/d</span><input class="inp" id="fSampai" type="number" inputmode="numeric" min="1" max="${AYAT[F.surat - 1]}" value="${F.sampai}"></div>
+      <div class="flex" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm ghost" onclick="$('fDari').value=1;$('fSampai').value=AYAT[F.surat-1]">1 surat penuh</button><button class="btn sm ghost" onclick="$('fSampai').value=AYAT[F.surat-1]">s/d akhir surat</button><span class="muted mini">${SURAT[F.surat - 1]}: ${AYAT[F.surat - 1]} ayat · juz ${juzDari(F.surat, 1)}</span></div>`;
+  }
+  h += `<div class="g2"><div><label>Tanggal</label><input class="inp" id="fTgl" type="date" max="${hariIni()}" value="${F.tanggal}"></div><div><label>Catatan (opsional)</label><input class="inp" id="fCat" maxlength="150" placeholder="mis. makhraj kurang"></div></div>
+    <button class="btn block" id="fBtn" onclick="simpanSetoran()">Simpan ${JENIS[F.jenis]}</button></div>`;
+  // profil
+  h += `<div class="card"><div class="flex sp"><h3 style="margin:0">Target hafalan (s/d juz ${tj})</h3><b>${pct(tgt)}</b></div><div class="bar" style="margin-top:8px"><i style="width:${pct(tgt)}"></i></div>
+    <div class="juzgrid" style="margin-top:12px">${[30, 29, 28].map(j => { const p = persenJuz(cH, j); return `<div class="juz${p >= 1 ? ' done' : ''}"><b>Juz ${j}</b><small>Hafalan ${p >= 1 ? '✓' : pct(p)}</small><br><small>Binnadzor ${persenJuz(cB, j) >= 1 ? '✓' : pct(persenJuz(cB, j))}</small><br><small>Tasmi' ${tas.has(j) ? '<span class="ck">✓</span>' : '–'}</small></div>`; }).join('')}</div>`;
+  const lain = []; for (let j = 27; j >= 1; j--) { const p = persenJuz(cH, j); if (p > 0 || tas.has(j)) lain.push(`Juz ${j}: ${p >= 1 ? '✓' : pct(p)}${tas.has(j) ? ' (tasmi\')' : ''}`); }
+  if (lain.length) h += `<div class="muted mini" style="margin-top:8px">Juz lain — ${lain.join(' · ')}</div>`;
+  const pos = ['H', 'B', 'M'].map(j => { const t = terakhir(rows, j); return t ? `<span class="badge">${JENIS[j]}: ${esc(teksPosisi(t))}</span>` : ''; }).join(' ');
+  if (pos.trim()) h += `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${pos}</div>`;
+  h += '</div>';
+  const urut = rows.filter(r => r[9] !== 'impor').sort((a, b) => b[1].localeCompare(a[1]) || (b[0] > a[0] ? 1 : -1));
+  const imp = rows.filter(r => r[9] === 'impor');
+  const ringImp = imp.length ? ringkas(imp.map(r => ({ jenis: r[3], juz: r[5] ? 0 : r[4], surat: r[5], sampai: r[7] }))) : '';
+  h += `<div class="card"><h3>Riwayat setoran (${urut.length})</h3>${urut.length ? '<div class="hist">' + urut.slice(0, 60).map(r => itemHist(r)).join('') + '</div>' : '<div class="empty">Belum ada setoran.</div>'}${imp.length ? '<div class="hint mini"><b>Data awal (impor Excel)</b><br>' + ringImp + '</div>' : ''}</div>`;
+  $('sheetPan').innerHTML = h;
+}
+function gantiJenis(j) { F.jenis = j; isiSaran(); renderSiswa(); }
+function tutupSheet() { $('sheet').classList.add('hide'); }
+async function simpanSetoran() {
+  const d = { id: F.id, jenis: F.jenis, tanggal: $('fTgl').value || hariIni(), catatan: $('fCat').value.trim() };
+  if (F.jenis === 'T') d.juz = +$('fJuz').value;
+  else {
+    d.surat = +$('fSurat').value; d.dari = +$('fDari').value; d.sampai = +$('fSampai').value; const n = AYAT[d.surat - 1];
+    if (!(d.dari >= 1 && d.sampai >= d.dari && d.sampai <= n)) { toast('Ayat harus 1–' + n + ', dan "s/d" tidak boleh lebih kecil.', true); return; }
+  }
+  if (d.tanggal > hariIni()) { toast('Tanggal tidak boleh setelah hari ini.', true); return; }
+  const b = $('fBtn'); b.disabled = true; b.textContent = 'Menyimpan…';
+  try {
+    const j = await api('setor', d);
+    if (!j.ok) throw new Error(j.error);
+    const r = j.row; S.setoran.push([r[0], r[1], r[2], r[3], +r[4] || 0, +r[5] || 0, +r[6] || 0, +r[7] || 0, r[8] || '', r[9] || '']); indeks();
+    toast('✓ ' + JENIS[d.jenis] + ' tersimpan'); F.tanggal = d.tanggal; isiSaran(); renderSiswa(); if (S.tab !== 'lain') render();
+  } catch (e) { toast(e.message === 'Failed to fetch' ? 'Gagal: tidak ada koneksi. Coba lagi.' : e.message, true); b.disabled = false; b.textContent = 'Simpan'; }
+}
+async function hapusSetoran(id) {
+  const r = S.setoran.find(x => x[0] === id); if (!r) return;
+  if (!confirm('Hapus setoran ' + JENIS[r[3]] + ' "' + teksRow(r) + '" (' + tglPendek(r[1]) + ')?')) return;
+  try { const j = await api('hapus', { idSetoran: id }); if (!j.ok) throw new Error(j.error); S.setoran = S.setoran.filter(x => x[0] !== id); indeks(); toast('Setoran dihapus'); if (!$('sheet').classList.contains('hide')) renderSiswa(); render(); }
+  catch (e) { toast(e.message, true); }
+}
+
+/* ---------- REKAP ---------- */
+function rekapBaris(s) {
+  const rows = rowsSiswa(s[0]), cB = cakupan(rows, 'B'), cH = cakupan(rows, 'H'), tas = new Set(rows.filter(r => r[3] === 'T').map(r => r[4]));
+  const sel = (c, j) => { const p = persenJuz(c, j); return p >= 1 ? '✓' : p > 0 ? pct(p) : ''; };
+  const tM = terakhir(rows, 'M');
+  return { b: [30, 29, 28].map(j => sel(cB, j)), bs: teksPosisi(terakhir(rows, 'B')), h: [30, 29, 28].map(j => sel(cH, j)), hs: teksPosisi(terakhir(rows, 'H')),
+    t: [30, 29, 28].map(j => tas.has(j) ? '✓' : ''), m: tM ? (tM[5] ? SURAT[tM[5] - 1] : 'Juz ' + tM[4]) : '', tgt: persenTarget(cH, s[2], S.peng.target), ls: setorTerakhir(s[0]) };
+}
+function pertemuan(kelas) { const ids = new Set(S.siswa.filter(s => s[2] === kelas).map(s => s[0])); return new Set(S.setoran.filter(r => r[9] !== 'impor' && ids.has(r[2])).map(r => r[1])).size; }
+function pilihRekap(k) { S.rekapKelas = k; rRekap(); }
+function rRekap() {
+  let h = `<div class="card"><div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button class="${S.rekapMode === 'tabel' ? 'on' : ''}" onclick="S.rekapMode='tabel';rRekap()">Rekap kelas</button><button class="${S.rekapMode === 'belum' ? 'on' : ''}" onclick="S.rekapMode='belum';rRekap()">Belum setor (${belumSetor().length})</button></div>`;
+  if (S.rekapMode === 'belum') {
+    const b = +S.peng.batasHari || 7, bs = belumSetor().map(s => ({ s, t: setorTerakhir(s[0]) })).sort((a, b) => (a.t || '0').localeCompare(b.t || '0'));
+    h += `<div class="muted">Siswa yang tidak setoran (selain data awal) selama ${b} hari atau lebih.</div></div><div class="card">`;
+    h += bs.length ? bs.map(x => `<div class="row" onclick="bukaSiswa('${x.s[0]}')"><div class="av">${x.s[2]}</div><div class="grow"><div class="nm">${esc(x.s[1])}</div><div class="ds">${x.t ? 'terakhir ' + tglPendek(x.t) : 'belum pernah setor'}</div></div><span class="badge ${x.t ? 'b-warn' : 'b-red'}">${x.t ? selisihHari(x.t) + ' hr' : '—'}</span></div>`).join('') : '<div class="empty">Semua siswa rutin setoran. 👍</div>';
+    $('tab-rekap').innerHTML = h + '</div>'; return;
+  }
+  const k = S.rekapKelas, ss = S.siswa.filter(s => s[2] === k);
+  h += kelasChips(k, 'pilihRekap') + `<div class="flex sp" style="margin-top:10px;flex-wrap:wrap"><span class="muted">Pengampu: ${esc(S.peng.ustadz)} · Pertemuan: <b>${pertemuan(k)}</b> · Target s/d juz ${S.peng.target[tingkat(k)]}</span>
+    <span class="flex"><button class="btn sm" onclick="unduhExcel('${k}')">⬇ Excel kelas</button><button class="btn sm ghost" onclick="unduhExcel()">⬇ Semua</button></span></div></div>`;
+  h += `<div class="card scroll" style="padding:8px"><table class="tbl"><thead><tr><th rowspan="2">No</th><th rowspan="2">Nama</th><th colspan="4">Binnadzor</th><th colspan="4">Hafalan</th><th colspan="3">Tasmi'</th><th rowspan="2">Muroja'ah</th><th rowspan="2">Target</th></tr>
+    <tr><th>J30</th><th>J29</th><th>J28</th><th>Surat</th><th>J30</th><th>J29</th><th>J28</th><th>Surat</th><th>J30</th><th>J29</th><th>J28</th></tr></thead><tbody>`;
+  const cell = v => v === '✓' ? '<span class="ck">✓</span>' : esc(v);
+  ss.forEach((s, i) => { const r = rekapBaris(s); h += `<tr class="click" onclick="bukaSiswa('${s[0]}')"><td>${i + 1}</td><td class="l">${esc(s[1])}</td>${r.b.map(v => '<td>' + cell(v) + '</td>').join('')}<td class="l">${esc(r.bs)}</td>${r.h.map(v => '<td>' + cell(v) + '</td>').join('')}<td class="l">${esc(r.hs)}</td>${r.t.map(v => '<td>' + cell(v) + '</td>').join('')}<td class="l">${esc(r.m)}</td><td>${pct(r.tgt)}</td></tr>`; });
+  h += '</tbody></table>' + (ss.length ? '' : '<div class="empty">Belum ada siswa.</div>') + '</div><div class="muted mini" style="padding:0 4px">✓ = satu juz lengkap · % = sebagian juz · Ketuk nama untuk profil & riwayat.</div>';
+  $('tab-rekap').innerHTML = h;
+}
+
+/* ---------- Excel (SheetJS dimuat saat dibutuhkan) ---------- */
+let _xlsx;
+function muatXLSX() { if (window.XLSX) return Promise.resolve(window.XLSX); if (_xlsx) return _xlsx; _xlsx = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; sc.onload = () => ok(window.XLSX); sc.onerror = () => { _xlsx = null; no(new Error('Gagal memuat modul Excel. Cek koneksi.')); }; document.head.appendChild(sc); }); return _xlsx; }
+async function unduhExcel(kelas) {
+  let X; try { X = await muatXLSX(); } catch (e) { toast(e.message, true); return; }
+  const wb = X.utils.book_new();
+  (kelas ? [kelas] : S.kelasList).forEach(k => {
+    const ss = S.siswa.filter(s => s[2] === k);
+    const aoa = [['Mapel* :', 'TAHFIDZ'], ['Pengampu* :', S.peng.ustadz], ['Kelas * :', k], ['Jml. Pertemuan* :', pertemuan(k)], [],
+      ['No', 'Nama Peserta Didik', 'PENCAPAIAN BINNADZOR', '', '', '', 'PENCAPAIAN HAFALAN', '', '', '', 'TASMI\'', '', '', 'MUROJA\'AH', 'CAPAIAN TARGET', 'SETOR TERAKHIR'],
+      ['', '', 'JUZ 30', 'JUZ 29', 'JUZ 28', 'SURAT', 'JUZ 30', 'JUZ 29', 'JUZ 28', 'SURAT', 'JUZ 30', 'JUZ 29', 'JUZ 28', '', 's/d juz ' + S.peng.target[tingkat(k)], '']];
+    ss.forEach((s, i) => { const r = rekapBaris(s); aoa.push([i + 1, s[1], ...r.b, r.bs, ...r.h, r.hs, ...r.t, r.m, pct(r.tgt), r.ls ? tglPendek(r.ls) : '-']); });
+    const ws = X.utils.aoa_to_sheet(aoa);
+    ws['!merges'] = [{ s: { r: 5, c: 0 }, e: { r: 6, c: 0 } }, { s: { r: 5, c: 1 }, e: { r: 6, c: 1 } }, { s: { r: 5, c: 2 }, e: { r: 5, c: 5 } }, { s: { r: 5, c: 6 }, e: { r: 5, c: 9 } }, { s: { r: 5, c: 10 }, e: { r: 5, c: 12 } }, { s: { r: 5, c: 13 }, e: { r: 6, c: 13 } }, { s: { r: 5, c: 15 }, e: { r: 6, c: 15 } }];
+    ws['!cols'] = [{ wch: 4 }, { wch: 30 }, { wch: 7 }, { wch: 7 }, { wch: 7 }, { wch: 18 }, { wch: 7 }, { wch: 7 }, { wch: 7 }, { wch: 18 }, { wch: 7 }, { wch: 7 }, { wch: 7 }, { wch: 16 }, { wch: 12 }, { wch: 13 }];
+    X.utils.book_append_sheet(wb, ws, k);
+  });
+  X.writeFile(wb, 'Capaian Tahfidz ' + (kelas || 'SMA') + ' ' + hariIni() + '.xlsx');
+}
+
+/* ---------- LAINNYA ---------- */
+function rLain() {
+  const t = S.peng.target;
+  let h = `<div class="card"><h3>Pengaturan</h3>
+    <label>Nama ustadz pengampu</label><input class="inp" id="pUst" value="${esc(S.peng.ustadz)}">
+    <label>Target hafalan (sampai juz, dihitung mundur dari juz 30)</label>
+    <div class="g3">${[10, 11, 12].map(k => `<div><span class="muted mini">Kelas ${k}</span><select class="inp" id="pT${k}">${Array.from({ length: 30 }, (_, i) => 30 - i).map(j => `<option value="${j}"${+t[k] === j ? ' selected' : ''}>Juz ${j}</option>`).join('')}</select></div>`).join('')}</div>
+    <label>Dianggap "belum setor" setelah … hari</label><input class="inp" id="pBatas" type="number" min="1" max="90" value="${S.peng.batasHari}">
+    <button class="btn block" onclick="simpanPeng()">Simpan pengaturan</button></div>
+  <div class="card"><h3>Ganti PIN</h3><input class="inp" id="pPin" type="password" inputmode="numeric" placeholder="PIN baru (6–12 angka)"><input class="inp" id="pPin2" type="password" inputmode="numeric" placeholder="Ulangi PIN baru" style="margin-top:8px">
+    <button class="btn block" onclick="gantiPin()">Ganti PIN</button></div>
+  <div class="card"><h3>Impor data awal dari Excel</h3><div class="muted">Pilih file "Capaian Tahfidz" (.xlsx). Posisi hafalan tiap siswa dicatat sebagai <b>data awal</b>, tidak dihitung sebagai pertemuan. Nama dicocokkan dengan data siswa SMA di aplikasi absensi.</div>
+    <input type="file" id="pFile" accept=".xlsx,.xls" class="inp" style="margin-top:10px" onchange="bacaExcel(this.files[0])"><div id="impor"></div></div>
+  <div class="card"><button class="btn ghost block" style="margin-top:0" onclick="sinkron()">↻ Muat ulang data</button><button class="btn red block" onclick="keluar()">Keluar</button></div>`;
+  $('tab-lain').innerHTML = h;
+}
+async function simpanPeng() {
+  const d = { ustadz: $('pUst').value.trim(), target: { 10: +$('pT10').value, 11: +$('pT11').value, 12: +$('pT12').value }, batasHari: +$('pBatas').value };
+  try { const j = await api('pengaturan', d); if (!j.ok) throw new Error(j.error); S.peng = j.pengaturan; toast('Pengaturan tersimpan'); rLain(); $('hUst').textContent = S.peng.ustadz; } catch (e) { toast(e.message, true); }
+}
+async function gantiPin() {
+  const a = $('pPin').value.trim(), b = $('pPin2').value.trim();
+  if (a !== b) { toast('PIN baru tidak sama.', true); return; }
+  try { const j = await api('pengaturan', { pinBaru: a }); if (!j.ok) throw new Error(j.error); S.pin = a; LS.set('thf_pin', a); toast('PIN berhasil diganti'); rLain(); } catch (e) { toast(e.message, true); }
+}
+let IMP = null;
+async function bacaExcel(file) {
+  if (!file) return; $('impor').innerHTML = '<div class="hint">Membaca file…</div>';
+  try {
+    const X = await muatXLSX(), wb = X.read(await file.arrayBuffer());
+    const rows = {}; wb.SheetNames.forEach(n => rows[n] = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }));
+    IMP = cocokkanSiswa(uraiExcel(rows), S.siswa); tampilImpor();
+  } catch (e) { $('impor').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+function ringkas(items) {
+  const g = {}; items.forEach(x => { (g[x.jenis] = g[x.jenis] || []).push(x); });
+  return Object.keys(g).map(j => { const xs = g[j], jz = xs.filter(x => !x.surat).map(x => x.juz), last = xs.filter(x => x.surat).pop();
+    return `<b>${JENIS[j]}</b>: ${jz.length ? 'juz ' + jz.join(', ') + ' ✓' : ''}${jz.length && last ? ' · ' : ''}${last ? SURAT[last.surat - 1] + (last.sampai < AYAT[last.surat - 1] ? ' s/d ' + last.sampai : ' ✓') : ''}`; }).join('<br>');
+}
+function tampilImpor() {
+  const cocok = IMP.filter(h => h.siswa), tdk = IMP.filter(h => !h.siswa), adaImpor = S.setoran.some(r => r[9] === 'impor');
+  let h = `<div class="hint">${IMP.length} siswa terbaca · <b>${cocok.length} cocok</b> · ${tdk.length} tidak ditemukan · ${IMP.filter(x => x.cek.length).length} perlu dicek</div>`;
+  if (tdk.length && !cocok.length) h += '<div class="err">Belum ada nama yang cocok. Pastikan data siswa SMA asli sudah diisi di sheet absensi (Siswa SMA), lalu tekan Muat ulang dan pilih file lagi.</div>';
+  if (adaImpor) h += '<div class="hint" style="background:#fef3c7;color:#92400e">Data awal sudah pernah diimpor. Impor baru akan <b>menggantikan</b> data awal lama (setoran harian tidak terhapus).</div>';
+  h += '<div class="hist" style="margin-top:8px;max-height:360px;overflow:auto">' + IMP.map(x => `<div class="it"><span class="badge ${x.siswa ? 'b-ok' : 'b-red'}">${x.kelas}</span><div style="min-width:0"><b>${esc(x.nama)}</b>${x.siswa ? (x.siswa[1] !== x.nama ? ' → ' + esc(x.siswa[1]) : '') : ' <span class="badge b-red">tidak ditemukan</span>'}<div class="mini">${ringkas(x.items) || '<span class="muted">tidak ada capaian</span>'}</div>${x.cek.length ? '<div class="mini" style="color:var(--warn)">⚠ ' + esc(x.cek.join('; ')) + '</div>' : ''}</div></div>`).join('') + '</div>';
+  if (cocok.length) h += `<button class="btn block" id="impBtn" onclick="kirimImpor()">Impor ${cocok.length} siswa</button>`;
+  $('impor').innerHTML = h;
+}
+async function kirimImpor() {
+  const items = []; IMP.filter(h => h.siswa).forEach(h => h.items.forEach(x => items.push(Object.assign({ id: h.siswa[0] }, x))));
+  const adaImpor = S.setoran.some(r => r[9] === 'impor');
+  if (!confirm('Impor ' + items.length + ' catatan data awal' + (adaImpor ? ' dan ganti data awal lama' : '') + '?')) return;
+  $('impBtn').disabled = true; $('impBtn').textContent = 'Mengimpor…';
+  try {
+    if (adaImpor) { const j = await api('hapusImpor'); if (!j.ok) throw new Error(j.error); }
+    let masuk = 0; for (let i = 0; i < items.length; i += 1500) { const j = await api('impor', { items: items.slice(i, i + 1500) }); if (!j.ok) throw new Error(j.error); masuk += j.masuk; }
+    await muat(); toast('✓ ' + masuk + ' catatan data awal diimpor'); IMP = null; rLain();
+  } catch (e) { toast(e.message, true); $('impBtn').disabled = false; $('impBtn').textContent = 'Coba lagi'; }
+}
+async function sinkron() { const b = $('btnSync'); b.disabled = true; try { await muat(); render(); if (!$('sheet').classList.contains('hide')) renderSiswa(); toast('Data diperbarui'); } catch (e) { toast(e.message === 'Failed to fetch' ? 'Tidak ada koneksi.' : e.message, true); } b.disabled = false; }
+
+/* ---------- mulai ---------- */
+$('lgBtn').onclick = masuk; $('lgPin').onkeydown = e => { if (e.key === 'Enter') masuk(); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => bukaTab(b.dataset.tab));
+$('btnSync').onclick = sinkron;
+$('sheet').onclick = e => { if (e.target.id === 'sheet') tutupSheet(); };
+(function () {
+  const c = LS.get('thf_cache', null);
+  if (S.pin && c) { terapkan(c); tampilApp(); muat().then(render).catch(e => { if (e.message !== 'Failed to fetch') console.warn(e); }); }
+})();
+</script>
+</body>
+</html>
